@@ -1,4 +1,4 @@
-const CACHE = "bonnie-paradise-v3";
+const CACHE = "bonnie-paradise-v4";
 const ASSETS = ["./", "manifest.webmanifest", "icon.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(

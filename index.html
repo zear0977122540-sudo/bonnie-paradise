@@ -141,7 +141,7 @@ body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;ba
 .tool-btn.sel{background:#fde047;box-shadow:0 3px 0 #ca8a04}
 .tool-btn:active{transform:translateY(2px)}
 #drawCanvas{flex:1;width:100%;background:#fff;touch-action:none;cursor:crosshair}
-#magicWrap{flex:1;position:relative;display:none;background:#fff}
+#magicWrap{flex:1;position:relative;background:#fff;border-radius:22px;margin:2px 10px;overflow:hidden;box-shadow:inset 0 0 0 3px #c4b5fd}
 #magicWrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #traceWrap{flex:1;display:none;align-items:center;justify-content:center;background:#fff;padding:8px;position:relative}
 #traceWrap svg{max-width:100%;max-height:100%}
@@ -421,6 +421,52 @@ body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;ba
 .gamebtn .ic{width:88px;height:88px;font-size:74px!important}
 .game-title{text-shadow:0 3px 0 #0284c7,0 8px 22px rgba(2,132,199,.5)}
 .dance-controls .bigbtn{font-size:clamp(21px,3.2vw,28px)}
+/* ---------- v4 修復補丁（2026-12-27 實機回饋） ---------- */
+/* 語音開關（主選單右上角） */
+#voiceBtn{position:absolute;top:12px;right:12px;z-index:70;width:64px;height:64px;min-width:64px;border-radius:50%;border:4px solid #fff;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.18);font-size:31px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+#voiceBtn:active{transform:translateY(2px)}
+/* 色盤與畫布：補齊 v3 漏寫的 .palette/.pen-btn/.canvas-wrap 樣式 */
+.palette{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;padding:8px 10px;max-width:100%;box-sizing:border-box}
+.pen-btn{width:56px;height:56px;min-width:56px;min-height:56px;border-radius:50%;border:4px solid #fff;box-shadow:0 3px 6px rgba(0,0,0,.25);cursor:pointer;padding:0;flex:none;font-size:27px;line-height:1;color:#4c1d95;font-family:inherit}
+.pen-btn.sel{border-color:#4c1d95;transform:scale(1.13)}
+.pen-btn.eraser,.pen-btn.glitter{background:#fff}
+.canvas-wrap{flex:1;position:relative;min-height:0;margin:2px 10px;border-radius:22px;overflow:hidden;background:#fff;box-shadow:inset 0 0 0 3px #fde68a}
+#drawCanvas{position:absolute;inset:0;width:100%;height:100%}
+.stamp-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:6px 10px}
+.stamp-btn{width:60px;height:60px;min-width:60px;min-height:60px;border:4px solid #fff;border-radius:20px;background:#fff;font-size:33px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.15);padding:0;font-family:inherit}
+.stamp-btn.sel{border-color:#f59e0b;transform:scale(1.1)}
+.bigbtn{min-height:56px}
+/* 著色舞台：SVG 絕對定位填滿，避免撐高把色盤擠出畫面 */
+#colorStage{position:relative}
+#colorStage svg{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
+/* 換裝：主畫面預覽舞台＋選項樣式（v3 漏寫 .dress-opt 等） */
+#dress .dress-main{flex:1;min-height:0;width:100%}
+.dress-stage{flex:none;padding:4px}
+.dress-bonnie{width:min(30vh,185px);aspect-ratio:200/260}
+.dress-bonnie svg{width:100%;height:100%;display:block}
+#dressStageMode .dress-bonnie{width:min(56vw,320px)}
+.dress-panel{flex:1;min-width:0}
+.dress-row{margin-bottom:4px}
+.dress-cat{font-size:22px;font-weight:900;color:#7c3aed;padding:2px 6px}
+.dress-opts{display:flex;gap:9px;flex-wrap:wrap;padding:2px 4px}
+.dress-opt{width:86px;min-height:86px;padding:6px 4px 5px;border:4px solid #fff;border-radius:20px;background:rgba(255,255,255,.94);cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.13);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:inherit}
+.dress-opt svg{width:46px;height:46px;pointer-events:none;flex:none}
+.dress-opt span{font-size:14.5px;font-weight:800;color:#6d28d9;line-height:1.15;text-align:center}
+.dress-opt.sel{border-color:#ec4899;transform:scale(1.06)}
+@media (orientation:portrait){.dress-bonnie{width:min(24vh,160px)}}
+/* 環遊世界：場景物品改置中 flex，裝飾層不擋點擊 */
+#worldStage{overflow:hidden}
+.world-deco-layer{position:absolute;inset:0;pointer-events:none}
+.world-deco{position:absolute;opacity:.85}
+.world-items{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:3.5vw;flex-wrap:wrap;padding:12px;box-sizing:border-box;align-content:center}
+.world-item{background:rgba(255,255,255,.78);border:4px solid #fff;border-radius:28px;cursor:pointer;width:min(26vw,168px);height:min(26vw,168px);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 0 rgba(0,0,0,.15);padding:8px;flex:none}
+.world-item svg{width:100%;height:100%}
+.world-item.wiggle{animation:ajump .55s ease}
+/* 畫畫區：操作鈕浮在畫布角落、模式列壓縮，畫布吃最大面積 */
+#dMain,#dMagic{position:relative}
+#dMain .draw-actions,#dMagic .draw-actions{position:absolute;right:12px;bottom:10px;display:flex;gap:10px;z-index:6}
+#draw .mode-row{padding:5px 8px}
+#draw .palette{padding:6px 8px}
 </style>
 </head>
 <body>
@@ -437,24 +483,48 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 let zhVoice=null,enVoice=null;
 function pickVoice(){try{const vs=speechSynthesis.getVoices();zhVoice=vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null;enVoice=vs.find(v=>/en[-_]US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;}catch(e){}}
 if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
-function speak(text,lang){
-  if(!("speechSynthesis" in window))return;
-  try{
-    const u=new SpeechSynthesisUtterance(text);
-    if(lang==="en"){u.lang="en-US"; if(enVoice)u.voice=enVoice; u.rate=0.9; u.pitch=1.1;}
-    else{u.lang="zh-TW"; if(zhVoice)u.voice=zhVoice; u.rate=0.95; u.pitch=1.15;}
-    u.volume=1;
-    duckMusic(true);
-    u.onend=()=>duckMusic(false); u.onerror=()=>duckMusic(false);
-    speechSynthesis.speak(u);
-  }catch(e){}
+/* 語音集中管理：speak 前一律先 cancel、同時只播一段；voiceOn 存 localStorage（bp_voice），預設開 */
+let voiceOn=true; try{ voiceOn=localStorage.getItem("bp_voice")!=="off"; }catch(e){}
+let speakSeq=0;
+function stopSpeak(){
+  speakSeq++;
+  if("speechSynthesis" in window){ try{speechSynthesis.cancel();}catch(e){} }
+  duckMusic(false);
 }
-function speakNow(text,lang){ if("speechSynthesis" in window){try{speechSynthesis.cancel();}catch(e){}} speak(text,lang); }
+function speak(text,lang){
+  if(!voiceOn)return;
+  if(!("speechSynthesis" in window))return;
+  const busy=speechSynthesis.speaking||speechSynthesis.pending;
+  stopSpeak();
+  const seq=speakSeq;
+  const go=()=>{
+    if(seq!==speakSeq)return;
+    try{
+      const u=new SpeechSynthesisUtterance(text);
+      if(lang==="en"){u.lang="en-US"; if(enVoice)u.voice=enVoice; u.rate=0.9; u.pitch=1.1;}
+      else{u.lang="zh-TW"; if(zhVoice)u.voice=zhVoice; u.rate=0.95; u.pitch=1.15;}
+      u.volume=1;
+      duckMusic(true);
+      u.onend=()=>duckMusic(false); u.onerror=()=>duckMusic(false);
+      speechSynthesis.speak(u);
+    }catch(e){}
+  };
+  if(busy)setTimeout(go,70); else go();
+}
+function speakNow(text,lang){ speak(text,lang); }
+function speakEn(text){ speak(text,"en"); }
+function setVoice(on){
+  voiceOn=on;
+  try{ localStorage.setItem("bp_voice",on?"on":"off"); }catch(e){}
+  if(!on)stopSpeak();
+  const b=document.querySelector("#voiceBtn"); if(b)b.textContent=on?"🔊":"🔇";
+}
 /* ================= 音效與音樂（WebAudio 合成） ================= */
 let AC=null,masterGain=null,musicGain=null,activeFx=0;
 function audio(){
   if(!AC){
     const Ctx=window.AudioContext||window.webkitAudioContext; if(!Ctx)return null;
+    try{ if(navigator.audioSession)navigator.audioSession.type="playback"; }catch(e){}
     AC=new Ctx();
     const comp=AC.createDynamicsCompressor();
     comp.threshold.value=-18; comp.ratio.value=8;
@@ -462,13 +532,13 @@ function audio(){
     musicGain=AC.createGain(); musicGain.gain.value=0.5;
     musicGain.connect(masterGain); masterGain.connect(comp); comp.connect(AC.destination);
   }
-  if(AC.state==="suspended")AC.resume();
+  if(AC.state==="suspended"||AC.state==="interrupted"){ const p=AC.resume(); if(p&&p.catch)p.catch(()=>{}); }
   return AC;
 }
 function duckMusic(on){ if(musicGain&&AC){ musicGain.gain.setTargetAtTime(on?0.18:0.5,AC.currentTime,0.1);} }
 function tone(freq,{type="sine",dur=0.3,vol=0.5,when=0,slideTo=null,music=false}={}){
   const ac=audio(); if(!ac)return;
-  if(!music){ if(activeFx>=3)return; activeFx++; }
+  if(!music){ if(activeFx>=8)return; activeFx++; }
   const t0=ac.currentTime+when;
   const o=ac.createOscillator(), g=ac.createGain();
   o.type=type; o.frequency.setValueAtTime(freq,t0);
@@ -478,7 +548,7 @@ function tone(freq,{type="sine",dur=0.3,vol=0.5,when=0,slideTo=null,music=false}
   g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
   o.connect(g); g.connect(music?musicGain:masterGain);
   o.start(t0); o.stop(t0+dur+0.05);
-  if(!music)setTimeout(()=>{activeFx=Math.max(0,activeFx-1);},(when+dur)*1000+80);
+  if(!music)o.onended=()=>{ activeFx=Math.max(0,activeFx-1); };
 }
 /* 樂器音色：鋼琴 piano／木琴 xylo／鈴鐺 bell／鼓 drum */
 function playNote(freq,inst,vol=0.5){
@@ -965,6 +1035,7 @@ const EMOTIONS=[
 const app=document.getElementById("app");
 let currentScreen="menu";
 function showScreen(id){
+  stopSpeak();
   currentScreen=id;
   $$(".screen").forEach(s=>s.classList.toggle("active",s.id===id));
   if(id!=="music")stopMusic();
@@ -976,11 +1047,11 @@ function topbar(title,id){
 }
 document.addEventListener("click",e=>{
   const h=e.target.closest("[data-home]");
-  if(h){sfx.tap(); stopMusic(); guideDone(); showScreen("menu"); speak(rand(PRAISE.menu)); return;}
+  if(h){sfx.tap(); stopMusic(); guideDone(); showScreen("menu"); return;}
   const db=e.target.closest("[data-demo]");
   if(db){ sfx.tap(); runDemo(db.dataset.demo); }
 });
-document.addEventListener("pointerdown",()=>{audio();},{once:true});
+document.addEventListener("pointerdown",()=>{audio();});
 const ENTER_SAY={
   sort:"形狀顏色分類所！把東西分到對的家！",numbers:"數字樂園！一起數一數！",kitchen:"小小廚房！一起做點心！",
   draw:"畫畫著色屋！拿出神奇彩色筆囉！",music:"音樂小舞台！唱歌跳舞囉！",animals:"動物好朋友！可愛的小動物來囉！",
@@ -1038,6 +1109,7 @@ function buildMenu(){
   });
   d.innerHTML=
    '<div class="game-title">🌈 Bonnie Paradise</div><div class="game-subtitle">邦妮的樂園小屋 ✨ 選一個房間玩吧！</div>'+
+   '<button id="voiceBtn" aria-label="語音開關">'+(voiceOn?"🔊":"🔇")+'</button>'+
    '<div class="house-scene"><div class="house"><div class="house-roof"></div><div class="house-wall"></div>'+
    '<div class="house-win l"><div class="peek" data-peek="cat">'+animalSVG("cat")+'</div></div>'+
    '<div class="house-win r"><div class="peek" data-peek="rabbit">'+animalSVG("rabbit")+'</div></div>'+
@@ -1048,6 +1120,8 @@ function buildMenu(){
    '<div class="float-star" style="right:6%;top:2%;width:30px;height:30px;animation-delay:1.2s">'+STAR_SVG+'</div></div>'+
    '<div class="menu-scroll">'+zones+'</div>';
   d.addEventListener("click",e=>{
+    const vb=e.target.closest("#voiceBtn");
+    if(vb){ const on=!voiceOn; setVoice(on); if(on)speak("語音開囉！"); else sfx.tap(); return; }
     const pk=e.target.closest("[data-peek]");
     if(pk){ const a=ANIMALS.find(x=>x.id===pk.dataset.peek); animalSound(a.sound); speak(a.greet); return; }
     const b=e.target.closest("[data-game]"); if(!b)return;
@@ -2501,7 +2575,8 @@ function buildDress(){
       DRESS_OPTS[cat].items.map((it,i)=>'<button class="dress-opt" data-cat="'+cat+'" data-idx="'+i+'"><svg viewBox="0 0 50 50">'+it.sw+'</svg><span>'+it.lb+'</span></button>').join("")+'</div></div>';
   });
   d.innerHTML=topbar("👗 換裝美容院","dress")+
-   '<div id="dressStageMode"><div class="dress-bonnie" id="dressBonnie"></div></div>'+rows+
+   '<div class="dress-main"><div class="dress-stage"><div class="dress-bonnie" id="dressPreview"></div></div><div class="dress-panel">'+rows+'</div></div>'+
+   '<div id="dressStageMode"><div class="dress-bonnie" id="dressBonnie"></div></div>'+
    '<div class="draw-actions"><button class="bigbtn" id="dressShow" style="background:linear-gradient(160deg,#f472b6,#a855f7);font-size:26px">✨ 上台拍照 ✨</button></div>';
   renderDress(d);
   d.querySelectorAll("[data-cat]").forEach(b=>b.addEventListener("click",()=>{
@@ -2518,20 +2593,26 @@ function buildDress(){
   ["hair","dress","shoe","acc"].forEach(cat=>{ const b=d.querySelector('[data-cat="'+cat+'"][data-idx="0"]'); if(b)b.classList.add("sel"); });
   d.querySelector("#dressShow").addEventListener("click",()=>{
     const stage=d.querySelector("#dressStageMode");
-    stage.classList.add("stage-on");
+    const w=d.querySelector("#dressBonnie");
+    w.innerHTML=bonnieArt({dress:dressState.dress,dressTop:dressState.dressTop,hairStyle:dressState.hair,shoe:dressState.shoe,acc:dressState.acc});
+    dressDancer=makeDancer(w,"idle");
+    stage.classList.add("open");
     sfx.cheer(); confetti(d,34);
     praisePop(d,"📸 咔嚓！");
     speak("哇！邦妮今天太漂亮了！拍照留念！");
     awardSticker("dress");
     if(dressDancer){ dressDancer.routine="spin"; dressDancer.t0=performance.now(); setTimeout(()=>{ if(dressDancer)dressDancer.routine="idle"; },2600); }
-    setTimeout(()=>stage.classList.remove("stage-on"),3200);
+    setTimeout(()=>stage.classList.remove("open"),3200);
   });
   return d;
 }
+let dressPreviewDancer=null;
 function renderDress(d){
+  const html=bonnieArt({dress:dressState.dress,dressTop:dressState.dressTop,hairStyle:dressState.hair,shoe:dressState.shoe,acc:dressState.acc});
+  const pv=d.querySelector("#dressPreview");
+  if(pv){ pv.innerHTML=html; if(dressPreviewDancer){ const ix=dancers.indexOf(dressPreviewDancer); if(ix>=0)dancers.splice(ix,1); } dressPreviewDancer=makeDancer(pv,"idle"); }
   const w=d.querySelector("#dressBonnie");
-  w.innerHTML=bonnieArt({dress:dressState.dress,dressTop:dressState.dressTop,hairStyle:dressState.hair,shoe:dressState.shoe,acc:dressState.acc});
-  dressDancer=makeDancer(w,"idle");
+  if(w)w.innerHTML=html;
 }
 GUIDE.dress={
   demo(){ return [ {el:()=>$("#dress").querySelector(".dress-opt"),say:"點一點，幫邦妮換漂亮的衣服！"} ];},
@@ -3178,7 +3259,7 @@ const WORLD_SCENES=[
     {html:'<div style="font-size:84px">❄️</div>',line:"雪花一片一片，冰冰涼涼的！",sound:"sparkle"},
     {html:'<div style="font-size:84px">🧊</div>',line:"北極好冷喔，要穿厚厚的衣服！",sound:"soft"}]},
   {id:"ocean",name:"海洋世界",ic:"🐠",bg:"linear-gradient(180deg,#38bdf8,#0369a1)",items:[
-    {html:animalSVG("frog"),line:"海洋裡有好多魚朋友！",sound:"munch"},
+    {html:'<div style="font-size:84px">🐠</div>',line:"海洋裡有好多魚朋友！",sound:"munch"},
     {html:'<div style="font-size:84px">🐙</div>',line:"章魚有八隻腳，數一數！",sound:"boing"},
     {html:'<div style="font-size:84px">🐢</div>',line:"海龜慢慢游，游得好遠好遠！",sound:"soft"}]},
   {id:"jungle",name:"叢林探險",ic:"🌴",bg:"linear-gradient(180deg,#86efac,#15803d)",items:[
@@ -3208,6 +3289,8 @@ function buildWorld(){
   d.querySelector("#worldBack").addEventListener("click",()=>{ d.querySelector("#worldScene").classList.remove("open"); sfx.tap(); });
   return d;
 }
+const WORLD_DECO={polar:["❄️","☃️","❄️","🧊"],ocean:["🫧","🐚","🫧","🪸"],jungle:["🌿","🌳","🍃","🌴"],desert:["☀️","🌵","☀️","🏜️"],space:["⭐","🌙","✨","⭐"],savanna:["🌳","☀️","🌾","🦓"]};
+const WORLD_DECO_POS=[["5%","7%"],["90%","6%"],["7%","82%"],["89%","80%"]];
 function openWorldScene(d,i){
   const s=WORLD_SCENES[i];
   const sc=d.querySelector("#worldScene");
@@ -3215,10 +3298,13 @@ function openWorldScene(d,i){
   sc.style.background=s.bg;
   d.querySelector("#worldTitle").textContent=s.ic+" "+s.name;
   const stage=d.querySelector("#worldStage"); stage.innerHTML="";
-  s.items.forEach((it,j)=>{
+  const deco=document.createElement("div"); deco.className="world-deco-layer";
+  deco.innerHTML=(WORLD_DECO[s.id]||[]).map((e,j)=>'<span class="world-deco" style="left:'+WORLD_DECO_POS[j%4][0]+";top:"+WORLD_DECO_POS[j%4][1]+";font-size:"+(42+(j%3)*10)+'px">'+e+"</span>").join("");
+  stage.appendChild(deco);
+  const row=document.createElement("div"); row.className="world-items";
+  s.items.forEach((it)=>{
     const b=document.createElement("button");
-    b.style.cssText="position:absolute;background:rgba(255,255,255,.75);border:4px solid #fff;border-radius:28px;cursor:pointer;width:min(30vw,150px);height:min(30vw,150px);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 0 rgba(0,0,0,.15);padding:8px";
-    b.style.left=(8+j*31)+"%"; b.style.top=(28+(j%2)*16)+"%";
+    b.className="world-item";
     b.innerHTML=it.html;
     b.querySelectorAll("svg").forEach(x=>{ x.style.width="100%"; x.style.height="100%"; });
     b.addEventListener("click",()=>{
@@ -3227,8 +3313,9 @@ function openWorldScene(d,i){
       speak(it.line);
       if(guideScreen==="world")guideDone();
     });
-    stage.appendChild(b);
+    row.appendChild(b);
   });
+  stage.appendChild(row);
   worldVisited.add(s.id);
   if(worldVisited.size>=2)awardSticker("world");
   speak("我們來到"+s.name+"了！點一點裡面的東西！");
