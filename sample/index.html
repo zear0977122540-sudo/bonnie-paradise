@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Bonnie Paradise 跳舞舞台小樣</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; background:#2a1445;
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+    touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+  #stage { position:fixed; inset:0; overflow:hidden; }
+  #bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 38%; }
+
+  /* ---- sweeping spotlights ---- */
+  .beam { position:absolute; top:-6%; width:34vmax; height:78vmax; pointer-events:none;
+    background:linear-gradient(to bottom, rgba(255,244,190,.55), rgba(255,200,230,.18) 55%, rgba(255,200,230,0) 78%);
+    clip-path:polygon(43% 0, 57% 0, 96% 100%, 4% 100%);
+    mix-blend-mode:screen; transform-origin:50% 0; filter:blur(6px); }
+  #beamL { left:6%; animation:swayL 5.2s ease-in-out infinite alternate; }
+  #beamR { right:6%; animation:swayR 6.1s ease-in-out infinite alternate; }
+  @keyframes swayL { from { transform:rotate(-13deg); } to { transform:rotate(10deg); } }
+  @keyframes swayR { from { transform:rotate(12deg); } to { transform:rotate(-11deg); } }
+
+  /* ---- floating notes & stars ---- */
+  .floater { position:absolute; pointer-events:none; opacity:.9;
+    animation:floaty ease-in-out infinite alternate; filter:drop-shadow(0 3px 6px rgba(120,40,160,.35)); }
+  @keyframes floaty { from { transform:translateY(-12px) rotate(-9deg); } to { transform:translateY(16px) rotate(11deg); } }
+
+  /* ---- character ---- */
+  #shadow { position:absolute; left:50%; bottom:15.5dvh; width:34vmin; height:5.5vmin;
+    transform:translateX(-50%); background:radial-gradient(ellipse at center, rgba(60,10,90,.42), rgba(60,10,90,0) 68%);
+    border-radius:50%; pointer-events:none; }
+  #bonnieWrap { position:absolute; left:50%; bottom:14.5dvh; transform:translateX(-50%);
+    height:min(62dvh, 126vw); aspect-ratio:320/440; cursor:pointer; }
+  #bonnieWrap svg { width:100%; height:100%; overflow:visible; display:block; filter:drop-shadow(0 7px 9px rgba(90,20,140,.35)); }
+  .joint { will-change:transform; }
+
+  /* ---- praise star overlay ---- */
+  #praise { position:absolute; left:50%; top:4.5dvh; transform:translateX(-50%) scale(0);
+    text-align:center; pointer-events:none; z-index:30; }
+  #praise.show { animation:praisePop 2.4s cubic-bezier(.2,1.6,.35,1) forwards; }
+  @keyframes praisePop {
+    0% { transform:translateX(-50%) scale(0) rotate(-14deg); opacity:0; }
+    14% { transform:translateX(-50%) scale(1.12) rotate(3deg); opacity:1; }
+    22% { transform:translateX(-50%) scale(1) rotate(0deg); }
+    82% { transform:translateX(-50%) scale(1) rotate(0deg); opacity:1; }
+    100% { transform:translateX(-50%) scale(.6) rotate(6deg); opacity:0; } }
+  #praise .ptext { margin-top:-1.2vmin; font-size:5.2vmin; font-weight:900; color:#fff;
+    text-shadow:0 2px 0 #e7549a, 0 4px 0 #b13a7d, 0 8px 22px rgba(140,20,110,.55); letter-spacing:.06em; }
+
+  /* ---- hearts layer ---- */
+  #hearts { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:20; }
+  .heartFly { position:absolute; will-change:transform,opacity; }
+
+  /* ---- confetti canvas ---- */
+  #fx { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:25; }
+
+  /* ---- controls ---- */
+  #controls { position:absolute; left:50%; bottom:3.6dvh; transform:translateX(-50%);
+    display:flex; gap:3.2vmin; z-index:40; }
+  .bigbtn { width:13vmin; height:13vmin; min-width:68px; min-height:68px; max-width:110px; max-height:110px;
+    border-radius:50%; border:4px solid rgba(255,255,255,.92); cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    box-shadow:0 6px 0 rgba(120,30,110,.45), 0 12px 26px rgba(60,0,80,.4);
+    transition:transform .08s ease; color:#fff; }
+  .bigbtn:active { transform:scale(.9); }
+  .bigbtn svg { width:60%; height:60%; }
+  .bigbtn .blab { font-size:1.9vmin; font-weight:800; line-height:1; text-shadow:0 1px 3px rgba(90,0,70,.5); }
+  #btnDance { background:linear-gradient(160deg,#ffb347,#ff7eb6); }
+  #btnConfetti { background:linear-gradient(160deg,#7ee8fa,#a06cd5); }
+  #btnHearts { background:linear-gradient(160deg,#ff8fab,#ff4d6d); }
+  #btnMusic { position:absolute; top:2.4dvh; right:2.4vmin; z-index:40;
+    width:11vmin; height:11vmin; min-width:62px; min-height:62px; max-width:96px; max-height:96px;
+    border-radius:50%; border:4px solid rgba(255,255,255,.92); cursor:pointer;
+    background:linear-gradient(160deg,#ffd93d,#ff9a3d); color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 6px 0 rgba(120,60,0,.4), 0 12px 26px rgba(60,0,80,.4); transition:transform .08s ease; }
+  #btnMusic:active { transform:scale(.9); }
+  #btnMusic svg { width:54%; height:54%; }
+  #btnMusic.off { background:linear-gradient(160deg,#b8b8c8,#8a8a9e); }
+  #btnMusic .slash { display:none; }
+  #btnMusic.off .slash { display:block; }
+  #btnMusic.off .noteOn { opacity:.45; }
+
+  /* ---- tap hint (pulsing hand) ---- */
+  #hint { position:absolute; left:50%; bottom:30dvh; transform:translateX(9vmin); z-index:15;
+    pointer-events:none; animation:hintPulse 1.1s ease-in-out infinite; }
+  @keyframes hintPulse { 0%,100% { transform:translateX(9vmin) translateY(0) scale(1); opacity:.95; }
+    50% { transform:translateX(9vmin) translateY(-2.2vmin) scale(1.12); opacity:.6; } }
+
+  @media (orientation:portrait) {
+    #bonnieWrap { height:min(46dvh, 92vw); bottom:17dvh; }
+    #shadow { bottom:18dvh; }
+    .bigbtn { width:15vmin; height:15vmin; }
+    .bigbtn .blab { font-size:2.6vmin; }
+    #praise .ptext { font-size:6.4vmin; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="bg" src="stage-bg.jpg" alt="">
+  <div class="beam" id="beamL"></div>
+  <div class="beam" id="beamR"></div>
+  <div id="floaters"></div>
+  <div id="halo" style="position:absolute;left:50%;bottom:12dvh;transform:translateX(-50%);width:56vmin;height:66vmin;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at center, rgba(255,250,255,.34), rgba(255,250,255,0) 62%);"></div>
+  <div id="shadow"></div>
+
+  <div id="bonnieWrap" aria-label="Bonnie">
+  <svg id="bonnie" viewBox="0 0 320 440" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="hairG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#9b5de5"/><stop offset="1" stop-color="#6a2fb8"/>
+      </linearGradient>
+      <linearGradient id="dressG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#b388ff"/><stop offset="1" stop-color="#7b1fa2"/>
+      </linearGradient>
+      <linearGradient id="skirtGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ce93d8"/><stop offset=".55" stop-color="#9c4dcc"/><stop offset="1" stop-color="#7b1fa2"/>
+      </linearGradient>
+    </defs>
+
+    <g id="charJump" class="joint">
+    <g id="charSpin" class="joint">
+
+      <!-- legs -->
+      <g id="legL" class="joint">
+        <path d="M147 250 L146 356" stroke="#ffd9bd" stroke-width="17" stroke-linecap="round" fill="none"/>
+        <path d="M146 326 L145 354" stroke="#ffffff" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <ellipse cx="143" cy="388" rx="19" ry="14" fill="#7b1fa2"/>
+        <ellipse cx="143" cy="378" rx="19" ry="7" fill="#9b5de5"/>
+        <ellipse cx="143" cy="400" rx="20" ry="5.5" fill="#5e1280"/>
+        <path d="M132 362 q-10 -8 -14 0 q6 8 14 2 M154 362 q10 -8 14 0 q-6 8 -14 2" fill="#ff7eb6"/>
+        <circle cx="143" cy="363" r="4.4" fill="#ff4d8d"/>
+      </g>
+      <g id="legR" class="joint">
+        <path d="M173 250 L174 356" stroke="#ffd9bd" stroke-width="17" stroke-linecap="round" fill="none"/>
+        <path d="M174 326 L175 354" stroke="#ffffff" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <ellipse cx="177" cy="388" rx="19" ry="14" fill="#7b1fa2"/>
+        <ellipse cx="177" cy="378" rx="19" ry="7" fill="#9b5de5"/>
+        <ellipse cx="177" cy="400" rx="20" ry="5.5" fill="#5e1280"/>
+        <path d="M166 362 q-10 -8 -14 0 q6 8 14 2 M188 362 q10 -8 14 0 q-6 8 -14 2" fill="#ff7eb6"/>
+        <circle cx="177" cy="363" r="4.4" fill="#ff4d8d"/>
+      </g>
+
+      <!-- skirt -->
+      <g id="skirtG" class="joint">
+        <path d="M126 232 Q160 220 194 232 L216 296 Q160 314 104 296 Z" fill="url(#skirtGrad)"/>
+        <path d="M112 282 Q160 298 208 282 L216 296 Q160 314 104 296 Z" fill="#f8bbd0" opacity=".85"/>
+        <path d="M126 232 Q160 220 194 232 L200 250 Q160 240 120 250 Z" fill="#e1bee7" opacity=".7"/>
+        <path d="M138 258 l2.6 5.4 5.9 .7 -4.4 4 1.2 5.8 -5.3 -3 -5.3 3 1.2 -5.8 -4.4 -4 5.9 -.7 Z" fill="#ffe082"/>
+        <path d="M182 266 l2 4.2 4.6 .5 -3.4 3.1 .9 4.5 -4.1 -2.3 -4.1 2.3 .9 -4.5 -3.4 -3.1 4.6 -.5 Z" fill="#fff9c4"/>
+        <circle cx="160" cy="278" r="3" fill="#fff9c4"/>
+      </g>
+
+      <!-- body -->
+      <g id="bodyG" class="joint">
+        <path d="M135 148 Q160 138 185 148 L192 236 Q160 248 128 236 Z" fill="url(#dressG)"/>
+        <path d="M146 146 L160 196 L174 146 L166 142 L160 156 L154 142 Z" fill="#ffffff"/>
+        <path d="M160 158 q-13 -11 -19 -2 q3 11 19 8 q16 3 19 -8 q-6 -9 -19 2" fill="#ff4d8d"/>
+        <circle cx="160" cy="160" r="4.6" fill="#ff77a9"/>
+        <path d="M138 200 q22 9 44 0 l2 14 q-24 8 -48 0 Z" fill="#ffffff" opacity=".28"/>
+        <path d="M141 176 l1.8 3.8 4.2 .5 -3.1 2.9 .8 4.1 -3.7 -2.1 -3.7 2.1 .8 -4.1 -3.1 -2.9 4.2 -.5 Z" fill="#ffe082"/>
+
+        <!-- head (before arms so raised arms stay visible) -->
+        <g id="headG" class="joint">
+          <!-- back hair: shoulder length -->
+          <path d="M111 94 Q103 30 160 28 Q217 30 209 94 Q215 126 207 150 L113 150 Q105 126 111 94Z" fill="url(#hairG)"/>
+          <!-- braids -->
+          <g id="braidL" class="joint">
+            <path d="M110 72 Q90 126 98 180 Q103 220 114 248" stroke="#7433c2" stroke-width="23" stroke-linecap="round" fill="none"/>
+            <path d="M110 72 Q90 126 98 180 Q103 220 114 248" stroke="rgba(40,0,80,.16)" stroke-width="24" stroke-linecap="round" fill="none" stroke-dasharray="0.1 15"/>
+            <path d="M104 82 Q92 126 96 172" stroke="#c39bff" stroke-width="6.5" stroke-linecap="round" fill="none" opacity=".85"/>
+            <path d="M114 248 q-13 -11 -19 -2 q5 11 19 8 q14 3 19 -8 q-6 -9 -19 2" fill="#ff7eb6"/>
+            <circle cx="114" cy="249" r="4.6" fill="#ffd93d"/>
+          </g>
+          <g id="braidR" class="joint">
+            <path d="M210 72 Q230 126 222 180 Q217 220 206 248" stroke="#7433c2" stroke-width="23" stroke-linecap="round" fill="none"/>
+            <path d="M210 72 Q230 126 222 180 Q217 220 206 248" stroke="rgba(40,0,80,.16)" stroke-width="24" stroke-linecap="round" fill="none" stroke-dasharray="0.1 15"/>
+            <path d="M216 82 Q228 126 224 172" stroke="#c39bff" stroke-width="6.5" stroke-linecap="round" fill="none" opacity=".85"/>
+            <path d="M206 248 q-13 -11 -19 -2 q5 11 19 8 q14 3 19 -8 q-6 -9 -19 2" fill="#ff7eb6"/>
+            <circle cx="206" cy="249" r="4.6" fill="#ffd93d"/>
+          </g>
+          <!-- face -->
+          <circle cx="160" cy="95" r="49" fill="#ffe3d0"/>
+          <path d="M111 92 Q106 38 160 36 Q214 38 209 92 Q202 60 185 66 Q191 52 160 50 Q129 52 135 66 Q118 60 111 92Z" fill="url(#hairG)"/>
+          <path d="M117 84 Q112 122 120 144 L132 141 Q125 116 127 90Z" fill="#8e4ec6"/>
+          <path d="M203 84 Q208 122 200 144 L188 141 Q195 116 193 90Z" fill="#8e4ec6"/>
+          <path d="M125 56 l2.4 5 5.5 .7 -4 3.8 1 5.4 -4.9 -2.7 -4.9 2.7 1 -5.4 -4 -3.8 5.5 -.7 Z" fill="#ffd93d" stroke="#f0a500" stroke-width="1"/>
+          <path d="M197 48 l2 4.2 4.6 .5 -3.4 3.1 .9 4.5 -4.1 -2.3 -4.1 2.3 .9 -4.5 -3.4 -3.1 4.6 -.5 Z" fill="#ff8fab" stroke="#e7549a" stroke-width="1"/>
+          <g id="eyeL" class="joint">
+            <ellipse cx="140" cy="99" rx="9.2" ry="12.2" fill="#fff"/>
+            <ellipse cx="140" cy="101" rx="6.4" ry="9.2" fill="#4a235a"/>
+            <circle cx="137.4" cy="96" r="2.8" fill="#fff"/>
+            <circle cx="142.8" cy="105.4" r="1.5" fill="#fff" opacity=".85"/>
+            <path d="M130.6 89 q9 -6.4 18.4 -2" stroke="#4a235a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+          </g>
+          <g id="eyeR" class="joint">
+            <ellipse cx="180" cy="99" rx="9.2" ry="12.2" fill="#fff"/>
+            <ellipse cx="180" cy="101" rx="6.4" ry="9.2" fill="#4a235a"/>
+            <circle cx="177.4" cy="96" r="2.8" fill="#fff"/>
+            <circle cx="182.8" cy="105.4" r="1.5" fill="#fff" opacity=".85"/>
+            <path d="M171 87 q9 -4 18.4 2" stroke="#4a235a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+          </g>
+          <ellipse cx="124" cy="117" rx="9" ry="5.2" fill="#ffb3c8" opacity=".75"/>
+          <ellipse cx="196" cy="117" rx="9" ry="5.2" fill="#ffb3c8" opacity=".75"/>
+          <path id="mouthSmile" d="M148 123 Q160 135 172 123" stroke="#c2504f" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+          <ellipse id="mouthWow" cx="160" cy="126" rx="6.2" ry="7.8" fill="#b5533c" style="display:none"/>
+          <path d="M206 90 Q215 116 197 129" stroke="#5b5b6e" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+          <circle cx="206" cy="88" r="5.4" fill="#5b5b6e"/>
+          <circle cx="195" cy="130" r="4.6" fill="#3d3d4d"/>
+        </g>
+
+        <!-- left arm (top layer) -->
+        <g id="armL" class="joint">
+          <path d="M133 158 L120 200" stroke="#b388ff" stroke-width="20" stroke-linecap="round" fill="none"/>
+          <path d="M127 184 L120 202" stroke="#ffd9bd" stroke-width="15" stroke-linecap="round" fill="none"/>
+          <g id="foreL" class="joint">
+            <path d="M119 202 L112 244" stroke="#ffd9bd" stroke-width="14" stroke-linecap="round" fill="none"/>
+            <circle cx="111" cy="250" r="11" fill="#ffd9bd"/>
+          </g>
+        </g>
+        <!-- right arm (top layer) -->
+        <g id="armR" class="joint">
+          <path d="M187 158 L200 200" stroke="#b388ff" stroke-width="20" stroke-linecap="round" fill="none"/>
+          <path d="M193 184 L200 202" stroke="#ffd9bd" stroke-width="15" stroke-linecap="round" fill="none"/>
+          <g id="foreR" class="joint">
+            <path d="M201 202 L208 244" stroke="#ffd9bd" stroke-width="14" stroke-linecap="round" fill="none"/>
+            <circle cx="209" cy="250" r="11" fill="#ffd9bd"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    </g>
+  </svg>
+  </div>
+
+  <div id="hint" aria-hidden="true">
+    <svg width="66" height="66" viewBox="0 0 24 24" style="filter:drop-shadow(0 0 9px rgba(255,120,190,.95))"><path d="M9 11.2V5.6a1.6 1.6 0 0 1 3.2 0v-1a1.6 1.6 0 0 1 3.2.4v1.2a1.6 1.6 0 0 1 3 1v5.4c0 4.3-3 7.4-6.9 7.4-3 0-4.9-1.2-6.6-3.9L3 13.4c-.6-1-.4-2 .4-2.5.7-.4 1.6-.2 2.1.5L6.8 13V7.4a1.6 1.6 0 0 1 3.2 0z" fill="#fff" stroke="#e7549a" stroke-width="1.1"/></svg>
+  </div>
+
+  <div id="praise">
+    <svg width="30vmin" height="30vmin" viewBox="0 0 100 100" style="max-width:210px;max-height:210px;">
+      <path d="M50 3 l11.5 29.6 31.7 2.4 -24.4 20.2 8 30.9 L50 69.4 23.2 86.1 l8 -30.9 -24.4 -20.2 31.7 -2.4 Z"
+        fill="#ffd93d" stroke="#ff9a3d" stroke-width="3.5" stroke-linejoin="round"/>
+      <circle cx="38" cy="44" r="4.4" fill="#7b1fa2"/><circle cx="62" cy="44" r="4.4" fill="#7b1fa2"/>
+      <path d="M37 58 Q50 70 63 58" stroke="#7b1fa2" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="29" cy="53" rx="5" ry="3.2" fill="#ff9fb0" opacity=".8"/><ellipse cx="71" cy="53" rx="5" ry="3.2" fill="#ff9fb0" opacity=".8"/>
+    </svg>
+    <div class="ptext" id="praiseText">你好棒！</div>
+  </div>
+
+  <div id="hearts"></div>
+  <canvas id="fx"></canvas>
+
+  <button id="btnMusic" aria-label="音樂開關">
+    <svg viewBox="0 0 24 24"><g class="noteOn"><path d="M9 18.5a3 3 0 1 1-2-2.83V5l11-2.2V15a3 3 0 1 1-2-2.83V6.1L9 7.9z" fill="#fff"/></g><path class="slash" d="M4 4 L20 20" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>
+  </button>
+
+  <div id="controls">
+    <button class="bigbtn" id="btnDance" aria-label="換舞步">
+      <svg viewBox="0 0 24 24"><path d="M12 3a7.5 7.5 0 1 1-6.6 4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M5 2.8v4.6h4.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.6 15.9a2.1 2.1 0 1 1-1.5-1.93V8l5-1v6.1a2.1 2.1 0 1 1-1.5-1.93V9.4l-2 .4z" fill="#fff"/></svg>
+      <span class="blab">換舞步</span>
+    </button>
+    <button class="bigbtn" id="btnConfetti" aria-label="放彩帶">
+      <svg viewBox="0 0 24 24"><path d="M4 20 L9.5 9.5 L14 14.5 Z" fill="#fff"/><path d="M11 8.5c1-2 3-2.5 4.5-1.5M14.5 6c.3-1.8 1.8-3 3.5-3M9 5.5C9.6 4 11 3.2 12.5 3.4" stroke="#fff" stroke-width="1.9" fill="none" stroke-linecap="round"/><circle cx="18.6" cy="9.4" r="1.5" fill="#fff"/><circle cx="15.8" cy="13" r="1.3" fill="#fff"/><path d="M19.5 4.5l.7 1.8 1.8.7 -1.8.7 -.7 1.8 -.7 -1.8 -1.8 -.7 1.8 -.7z" fill="#fff"/></svg>
+      <span class="blab">放彩帶</span>
+    </button>
+    <button class="bigbtn" id="btnHearts" aria-label="愛心泡泡">
+      <svg viewBox="0 0 24 24"><path d="M12 20.5S3.5 15 3.5 9.3C3.5 6.4 5.7 4.5 8.2 4.5c1.6 0 3 .8 3.8 2 .8-1.2 2.2-2 3.8-2 2.5 0 4.7 1.9 4.7 4.8C20.5 15 12 20.5 12 20.5z" fill="#fff"/><circle cx="18.4" cy="3.4" r="1.7" fill="#fff" opacity=".85"/><circle cx="21" cy="7.6" r="1.2" fill="#fff" opacity=".7"/></svg>
+      <span class="blab">愛心</span>
+    </button>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const TAU = Math.PI*2;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const sstep=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+
+/* ================= floating notes & stars ================= */
+const NOTE='<svg width="100%" height="100%" viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.83V5l11-2.2V15a3 3 0 1 1-2-2.83V6.1L9 7.9z" fill="COLOR"/></svg>';
+const STAR='<svg width="100%" height="100%" viewBox="0 0 24 24"><path d="M12 1.8l3.1 7.9 8.4.7-6.3 5.6 1.9 8.2L12 19.7l-7.1 4.5 1.9-8.2L.5 10.4l8.4-.7z" fill="COLOR"/></svg>';
+const HEART='<svg width="100%" height="100%" viewBox="0 0 24 24"><path d="M12 21S3.5 15.5 3.5 9.8C3.5 6.7 5.8 4.6 8.4 4.6c1.5 0 2.9.7 3.6 1.9.7-1.2 2.1-1.9 3.6-1.9 2.6 0 4.9 2.1 4.9 5.2C20.5 15.5 12 21 12 21z" fill="COLOR"/></svg>';
+const floatSpec=[
+  {t:'n',c:'#ff7eb6',x:'6%', y:'16%',s:44,d:'3.4s',dl:'0s'},
+  {t:'s',c:'#ffd93d',x:'13%',y:'7%', s:34,d:'4.1s',dl:'.6s'},
+  {t:'n',c:'#7ee8fa',x:'86%',y:'13%',s:40,d:'3.8s',dl:'.3s'},
+  {t:'s',c:'#ff8fab',x:'92%',y:'30%',s:28,d:'3.1s',dl:'1s'},
+  {t:'n',c:'#c39bff',x:'78%',y:'6%', s:30,d:'4.5s',dl:'.9s'},
+  {t:'s',c:'#ffe082',x:'3%', y:'38%',s:26,d:'3.6s',dl:'1.4s'},
+  {t:'h',c:'#ff6b9d',x:'90%',y:'48%',s:30,d:'4.2s',dl:'.2s'},
+  {t:'n',c:'#ffd93d',x:'16%',y:'30%',s:28,d:'3.9s',dl:'1.8s'}
+];
+const fl=$('floaters');
+floatSpec.forEach(f=>{
+  const d=document.createElement('div');
+  d.className='floater';
+  d.style.cssText=`left:${f.x};top:${f.y};width:${f.s}px;height:${f.s}px;animation-duration:${f.d};animation-delay:${f.dl}`;
+  d.innerHTML=(f.t==='n'?NOTE:f.t==='s'?STAR:HEART).replace(/COLOR/g,f.c);
+  fl.appendChild(d);
+});
+
+/* ================= audio ================= */
+const BPM=116, SPB=60/BPM;
+let AC=null, master=null, noiseBuf=null, musicOn=true, musicTimer=null, nextStep=0, nextTime=0, musicStartCtx=0, beatAtMusicStart=0;
+function initAudio(){
+  if(AC) { if(AC.state==='suspended'&&musicOn) AC.resume(); return; }
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    const comp=AC.createDynamicsCompressor();
+    comp.threshold.value=-16; comp.ratio.value=6;
+    master=AC.createGain(); master.gain.value=.9;
+    master.connect(comp); comp.connect(AC.destination);
+    noiseBuf=AC.createBuffer(1, AC.sampleRate*1, AC.sampleRate);
+    const ch=noiseBuf.getChannelData(0);
+    for(let i=0;i<ch.length;i++) ch[i]=Math.random()*2-1;
+    if(musicOn) startMusic();
+  }catch(e){ AC=null; }
+}
+const mf=m=>440*Math.pow(2,(m-69)/12);
+const CHORDS=[ {bass:48,tones:[60,64,67]}, {bass:43,tones:[59,62,67]}, {bass:45,tones:[57,60,64]}, {bass:41,tones:[57,60,65]} ];
+const MELODY=[
+  72,-1,76,-1, 79,-1,76,-1, 81,-1,79,76, 79,-1,-1,-1,
+  79,-1,74,-1, 79,-1,74,-1, 71,-1,74,-1, 79,-1,-1,-1,
+  81,-1,79,-1, 76,-1,79,-1, 84,-1,81,79, 81,-1,-1,-1,
+  84,-1,81,-1, 79,-1,76,-1, 77,76,74,72, 74,-1,-1,-1
+];
+function tone(t,f,dur,type,vol,slideTo){
+  const o=AC.createOscillator(), g=AC.createGain();
+  o.type=type; o.frequency.setValueAtTime(f,t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+.012);
+  g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+.05);
+}
+function noise(t,dur,vol,fType,fFreq,q){
+  const src=AC.createBufferSource(); src.buffer=noiseBuf; src.loop=true;
+  const f=AC.createBiquadFilter(); f.type=fType; f.frequency.value=fFreq; f.Q.value=q||.9;
+  const g=AC.createGain();
+  g.gain.setValueAtTime(vol,t);
+  g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  src.connect(f); f.connect(g); g.connect(master);
+  src.start(t); src.stop(t+dur+.05);
+}
+function kick(t){ const o=AC.createOscillator(),g=AC.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(44,t+.11);
+  g.gain.setValueAtTime(.5,t); g.gain.exponentialRampToValueAtTime(.0008,t+.24);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+.3); }
+function scheduleStep(step,t){
+  const bar=Math.floor(step/16)%4, s16=step%16, chord=CHORDS[bar];
+  if(s16%4===0) kick(t);
+  if(s16===4||s16===12) noise(t,.13,.20,'bandpass',1800,1);
+  if(s16%2===0) noise(t,.045,.05,'highpass',6500,.7);
+  else noise(t,.03,.028,'highpass',7000,.7);
+  if(s16%2===0){ const off=(s16===0||s16===8)?0:(s16===6||s16===14)?12:7;
+    tone(t,mf(chord.bass+off),.22,'triangle',.20); }
+  if(s16%2===0){ const tn=chord.tones[(s16/2)%3]+12;
+    tone(t,mf(tn),.16,'triangle',.045); }
+  const m=MELODY[step%64];
+  if(m>0){ tone(t,mf(m),.24,'square',.055); tone(t,mf(m)*1.003,.24,'triangle',.09); }
+}
+function startMusic(){
+  if(!AC||musicTimer) return;
+  nextStep=0; nextTime=AC.currentTime+.06;
+  musicStartCtx=nextTime; beatAtMusicStart=currentBeats();
+  musicTimer=setInterval(()=>{
+    while(nextTime<AC.currentTime+.14){
+      scheduleStep(nextStep,nextTime);
+      nextTime+=SPB/4; nextStep++;
+    }
+  },27);
+}
+function stopMusic(){ if(musicTimer){ clearInterval(musicTimer); musicTimer=null; } }
+
+/* ---- SFX ---- */
+function sfxClap(){ if(!AC)return; const t=AC.currentTime;
+  [0,.045,.09].forEach((d,i)=>noise(t+d,.07,.16-i*.03,'bandpass',1600,1.1)); }
+function sfxSparkle(){ if(!AC)return; const t=AC.currentTime;
+  [1567.98,2093,2637,3135.96].forEach((f,i)=>tone(t+i*.055,f,.28,'sine',.11)); }
+function sfxPop(){ if(!AC)return; const t=AC.currentTime; tone(t,480,.14,'sine',.22,920); }
+function sfxCheer(){ if(!AC)return; const t=AC.currentTime;
+  const src=AC.createBufferSource(); src.buffer=noiseBuf; src.loop=true;
+  const f=AC.createBiquadFilter(); f.type='bandpass'; f.Q.value=.8;
+  f.frequency.setValueAtTime(520,t); f.frequency.linearRampToValueAtTime(1250,t+.4);
+  f.frequency.linearRampToValueAtTime(760,t+1.15);
+  const g=AC.createGain(); g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(.20,t+.3); g.gain.linearRampToValueAtTime(0,t+1.2);
+  src.connect(f); f.connect(g); g.connect(master); src.start(t); src.stop(t+1.3);
+  [0,.14,.3].forEach((d,i)=>tone(t+d,880+i*160,.3,'sine',.05,1320+i*180));
+  sfxSparkle();
+}
+
+/* ---- speech praise ---- */
+const PRAISES=['你好棒！','跳得真好！','哇！太厲害了！','Bonnie 最棒！'];
+let praiseIdx=0;
+function speak(text){
+  try{
+    const ss=window.speechSynthesis; if(!ss) return;
+    ss.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='zh-TW'; u.rate=1.02; u.pitch=1.25;
+    ss.speak(u);
+  }catch(e){}
+}
+
+/* ================= dance engine ================= */
+const J={}; ['charJump','charSpin','legL','legR','skirtG','bodyG','armL','foreL','armR','foreR','headG','braidL','braidR','eyeL','eyeR'].forEach(id=>J[id]=$(id));
+const DANCES=['wave','twist','spin','jump'];
+let dance='idle', danceBlend=1, prevPose=null, tapImpulse=0, wowUntil=0;
+let perfAnchor={beat:0,t:performance.now()};
+function currentBeats(){
+  if(AC&&musicTimer) return beatAtMusicStart+(AC.currentTime-musicStartCtx)/SPB;
+  return perfAnchor.beat+(performance.now()-perfAnchor.t)/1000/SPB;
+}
+function basePose(){ return {armL:8,foreL:-6,armR:-8,foreR:6,body:0,head:0,braidL:0,braidR:0,skirt:0,skirtS:1,legL:0,legR:0,y:0,x:0,spin:1,wow:false}; }
+function poseFor(name,b){
+  const P=basePose(), u=TAU*b;
+  if(name==='idle'){
+    P.y=-2+2.4*Math.sin(u/2); P.armL=13+7*Math.sin(u/4); P.armR=-13-7*Math.sin(u/4+ .6);
+    P.foreL=-9+6*Math.sin(u/4+1); P.foreR=9+6*Math.sin(u/4+1.6);
+    P.head=4.5*Math.sin(u/4); P.body=2*Math.sin(u/4+.5);
+    P.braidL=7*Math.sin(u/4-.8); P.braidR=-7*Math.sin(u/4-.8);
+    P.skirt=2.5*Math.sin(u/4+.4);
+  } else if(name==='wave'){
+    P.armL=130+16*Math.sin(u); P.foreL=-8+15*Math.sin(u+1.1);
+    P.armR=-130+16*Math.sin(u+Math.PI); P.foreR=-8+15*Math.sin(u+Math.PI+1.1);
+    P.body=5.5*Math.sin(u/2); P.head=7*Math.sin(u/2+.3);
+    P.braidL=13*Math.sin(u/2-.9); P.braidR=-13*Math.sin(u/2-.9);
+    P.y=-3-3.4*Math.abs(Math.sin(u/2)); P.skirt=4*Math.sin(u/2+.5);
+    P.legL=4*Math.sin(u/2); P.legR=-4*Math.sin(u/2);
+  } else if(name==='twist'){
+    const w=TAU*b/2;
+    P.body=12*Math.sin(w); P.skirt=-15*Math.sin(w); P.head=-6*Math.sin(w);
+    P.braidL=11*Math.sin(w-.8); P.braidR=11*Math.sin(w-.8);
+    P.armL=40+11*Math.sin(w); P.foreL=-54+12*Math.sin(w);
+    P.armR=-40+11*Math.sin(w+Math.PI); P.foreR=54+12*Math.sin(w+Math.PI);
+    P.legL=6*Math.sin(w); P.legR=-6*Math.sin(w);
+    P.y=-2-2.6*Math.abs(Math.sin(w)); P.x=5*Math.sin(w);
+  } else if(name==='spin'){
+    const ph=((b%2)+2)%2/2, a=ph*TAU;
+    P.spin=Math.cos(a); if(Math.abs(P.spin)<.16) P.spin=.16*Math.sign(P.spin||1);
+    P.armL=92; P.armR=-92; P.foreL=-12; P.foreR=12;
+    P.skirtS=1.14; P.braidL=-36; P.braidR=36; P.head=0;
+    P.y=-7*Math.sin(ph*Math.PI); P.wow=(ph>.18&&ph<.6);
+  } else if(name==='jump'){
+    const ph=((b%2)+2)%2/2;
+    const K=[[0,{y:2,armL:-16,armR:16,foreL:8,foreR:-8,legL:0,legR:0}],
+             [.26,{y:15,armL:-36,armR:36,foreL:16,foreR:-16,legL:11,legR:-11}],
+             [.52,{y:-60,armL:170,armR:-170,foreL:4,foreR:-4,legL:15,legR:-15}],
+             [.68,{y:-46,armL:160,armR:-160,foreL:6,foreR:-6,legL:10,legR:-10}],
+             [.86,{y:3,armL:-22,armR:22,foreL:10,foreR:-10,legL:3,legR:-3}],
+             [1,{y:2,armL:-16,armR:16,foreL:8,foreR:-8,legL:0,legR:0}]];
+    for(let i=0;i<K.length-1;i++){
+      if(ph>=K[i][0]&&ph<=K[i+1][0]){
+        const t=sstep((ph-K[i][0])/(K[i+1][0]-K[i][0])), A=K[i][1], B=K[i+1][1];
+        for(const k in B) P[k]=lerp(A[k],B[k],t);
+        break;
+      }
+    }
+    P.head=-3; P.braidL=14; P.braidR=-14; P.wow=(ph>.34&&ph<.66);
+  }
+  return P;
+}
+function applyPose(P){
+  const R=(el,a,cx,cy)=>el.setAttribute('transform',`rotate(${a} ${cx} ${cy})`);
+  R(J.armL,P.armL,133,158); R(J.foreL,P.foreL,119,202);
+  R(J.armR,P.armR,187,158); R(J.foreR,P.foreR,201,202);
+  R(J.bodyG,P.body,160,242);
+  R(J.headG,P.head,160,142);
+  R(J.braidL,P.braidL,110,72); R(J.braidR,P.braidR,210,72);
+  J.skirtG.setAttribute('transform',`translate(160 230) rotate(${P.skirt}) scale(${P.skirtS} 1) translate(-160 -230)`);
+  R(J.legL,P.legL,147,252); R(J.legR,P.legR,173,252);
+  J.charJump.setAttribute('transform',`translate(${P.x} ${P.y+tapImpulse})`);
+  J.charSpin.setAttribute('transform',`translate(160 230) scale(${P.spin} 1) translate(-160 -230)`);
+  const sh=clamp(1+P.y/260,.68,1.06);
+  $('shadow').style.transform=`translateX(-50%) scale(${sh},1)`;
+  $('shadow').style.opacity=clamp(1+P.y/130,.45,1);
+  const wow=P.wow||performance.now()<wowUntil;
+  $('mouthWow').style.display=wow?'':'none';
+  $('mouthSmile').style.display=wow?'none':'';
+}
+/* blink */
+(function blink(){
+  const eyeT=(el,cx,s)=>el.setAttribute('transform',`translate(${cx} 99) scale(1 ${s}) translate(${-cx} -99)`);
+  const doBlink=()=>{ eyeT(J.eyeL,140,.1); eyeT(J.eyeR,180,.1);
+    setTimeout(()=>{ eyeT(J.eyeL,140,1); eyeT(J.eyeR,180,1); },130);
+    setTimeout(doBlink,2300+Math.random()*1900); };
+  setTimeout(doBlink,1400);
+})();
+/* braid spring lag */
+let braidVel={l:0,r:0}, braidCur={l:0,r:0};
+let lastCelebBeat=-16, lastFrame=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-lastFrame)/1000); lastFrame=now;
+  const b=currentBeats();
+  let P=poseFor(dance,b);
+  if(prevPose&&danceBlend<1){
+    danceBlend=Math.min(1,danceBlend+dt/.28);
+    const t=sstep(danceBlend), Q={};
+    for(const k in P){ Q[k]=(typeof P[k]==='number')?lerp(prevPose[k],P[k],t):P[k]; }
+    Q.wow=P.wow; P=Q;
+    if(danceBlend>=1) prevPose=null;
+  }
+  /* braid spring secondary motion */
+  const stiff=90, damp=14, sub=3, sdt=dt/sub;
+  for(let s=0;s<sub;s++){
+    braidVel.l+=((P.braidL-braidCur.l)*stiff - braidVel.l*damp)*sdt;
+    braidVel.r+=((P.braidR-braidCur.r)*stiff - braidVel.r*damp)*sdt;
+    braidCur.l+=braidVel.l*sdt; braidCur.r+=braidVel.r*sdt;
+  }
+  P.braidL=braidCur.l; P.braidR=braidCur.r;
+  tapImpulse*=(1-Math.min(1,dt*5.2)); if(Math.abs(tapImpulse)<.05)tapImpulse=0;
+  applyPose(P);
+  updateFx(dt);
+  if(dance!=='idle'&&b-lastCelebBeat>=16){ lastCelebBeat=b; celebrate(false); }
+  requestAnimationFrame(frame);
+}
+function setDance(name){
+  if(name===dance) return;
+  prevPose=poseFor(dance,currentBeats());
+  /* keep braid continuity */
+  prevPose.braidL=braidCur.l; prevPose.braidR=braidCur.r;
+  dance=name; danceBlend=0;
+  lastCelebBeat=currentBeats();
+}
+requestAnimationFrame(frame);
+
+/* ================= confetti / fireworks ================= */
+const fx=$('fx'), fctx=fx.getContext('2d');
+let parts=[];
+function sizeFx(){ const d=Math.min(2,window.devicePixelRatio||1);
+  fx.width=innerWidth*d; fx.height=innerHeight*d; fctx.setTransform(d,0,0,d,0,0); }
+addEventListener('resize',sizeFx); sizeFx();
+const COLORS=['#ff7eb6','#ffd93d','#7ee8fa','#a06cd5','#ff8fab','#95e06c','#ffffff'];
+function confettiBurst(n){
+  for(let i=0;i<n;i++){
+    const fromLeft=i%2===0, x=fromLeft?innerWidth*.12:innerWidth*.88, y=innerHeight*.92;
+    parts.push({type:'c',x,y,vx:(fromLeft?1:-1)*(1.2+Math.random()*3.4),vy:-(8.5+Math.random()*6),
+      g:.16,drag:.995,w:6+Math.random()*6,h:8+Math.random()*8,rot:Math.random()*TAU,vr:(Math.random()-.5)*.3,
+      color:COLORS[i%COLORS.length],life:1,decay:.0038+Math.random()*.003});
+  }
+  for(let i=0;i<n/2;i++){
+    parts.push({type:'c',x:innerWidth*(.3+Math.random()*.4),y:-14,vx:(Math.random()-.5)*1.4,vy:.6+Math.random()*1.4,
+      g:.028,drag:.999,w:6+Math.random()*6,h:8+Math.random()*8,rot:Math.random()*TAU,vr:(Math.random()-.5)*.24,
+      color:COLORS[(i*3)%COLORS.length],life:1,decay:.0028+Math.random()*.002});
+  }
+}
+function firework(x,y){
+  const col=COLORS[Math.floor(Math.random()*COLORS.length)];
+  for(let i=0;i<30;i++){ const a=i/30*TAU, sp=2.2+Math.random()*2.6;
+    parts.push({type:'s',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,g:.045,drag:.972,
+      r:2+Math.random()*2.2,color:col,life:1,decay:.013+Math.random()*.01}); }
+}
+function updateFx(dt){
+  const step=dt*60;
+  fctx.clearRect(0,0,innerWidth,innerHeight);
+  parts=parts.filter(p=>p.life>0&&p.y<innerHeight+30);
+  for(const p of parts){
+    p.vy+=p.g*step; p.vx*=Math.pow(p.drag,step); p.vy*=Math.pow(p.drag,step*.4);
+    p.x+=p.vx*step; p.y+=p.vy*step; p.life-=p.decay*step;
+    fctx.save(); fctx.globalAlpha=clamp(p.life,0,1);
+    if(p.type==='c'){ p.rot+=p.vr*step; fctx.translate(p.x,p.y); fctx.rotate(p.rot);
+      fctx.scale(1,Math.sin(p.rot*1.7)*.6+.65); fctx.fillStyle=p.color; fctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); }
+    else { fctx.beginPath(); fctx.arc(p.x,p.y,p.r,0,TAU); fctx.fillStyle=p.color; fctx.fill(); }
+    fctx.restore();
+  }
+}
+
+/* ================= praise / celebrate ================= */
+const praiseEl=$('praise'), praiseText=$('praiseText');
+function celebrate(big){
+  confettiBurst(big?130:80);
+  firework(innerWidth*(.28+Math.random()*.14), innerHeight*.26);
+  firework(innerWidth*(.6+Math.random()*.14), innerHeight*.2);
+  sfxCheer();
+  const txt=PRAISES[praiseIdx%PRAISES.length]; praiseIdx++;
+  praiseText.textContent=txt;
+  praiseEl.classList.remove('show'); void praiseEl.offsetWidth; praiseEl.classList.add('show');
+  speak(txt);
+}
+
+/* ================= hearts ================= */
+function spawnHearts(){
+  const layer=$('hearts'), wrap=$('bonnieWrap').getBoundingClientRect();
+  const cx=wrap.left+wrap.width/2, cy=wrap.top+wrap.height*.3;
+  for(let i=0;i<8;i++){
+    const s=22+Math.random()*26, d=document.createElement('div');
+    d.className='heartFly';
+    d.style.cssText=`left:${cx+(Math.random()-.5)*wrap.width*.8}px;top:${cy+(Math.random()-.5)*40}px;width:${s}px;height:${s}px;`;
+    d.innerHTML=HEART.replace(/COLOR/g,['#ff6b9d','#ff8fab','#ff4d6d','#ffa8c5'][i%4]);
+    layer.appendChild(d);
+    const dx=(Math.random()-.5)*90, dy=-(120+Math.random()*130);
+    d.animate([
+      {transform:'translate(0,0) scale(.4)',opacity:0},
+      {transform:`translate(${dx*.4}px,${dy*.45}px) scale(1.05)`,opacity:1,offset:.3},
+      {transform:`translate(${dx}px,${dy}px) scale(1.25) rotate(${(Math.random()-.5)*36}deg)`,opacity:0}
+    ],{duration:1500+Math.random()*700,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>d.remove();
+  }
+  sfxPop(); setTimeout(sfxSparkle,120);
+}
+
+/* ================= interactions ================= */
+let interacted=false;
+function firstTouch(){
+  initAudio();
+  if(!interacted){ interacted=true; $('hint').style.display='none';
+    if(dance==='idle') setDance('wave'); }
+}
+document.addEventListener('pointerdown',firstTouch);
+$('btnDance').addEventListener('click',e=>{
+  e.stopPropagation(); firstTouch();
+  const i=DANCES.indexOf(dance);
+  setDance(DANCES[(i+1)%DANCES.length]);
+  wowUntil=performance.now()+650; sfxSparkle();
+});
+$('btnConfetti').addEventListener('click',e=>{
+  e.stopPropagation(); firstTouch(); celebrate(true);
+});
+$('btnHearts').addEventListener('click',e=>{
+  e.stopPropagation(); firstTouch(); spawnHearts();
+});
+$('bonnieWrap').addEventListener('click',e=>{
+  e.stopPropagation(); firstTouch();
+  let n; do{ n=DANCES[Math.floor(Math.random()*DANCES.length)]; }while(n===dance);
+  setDance(n); tapImpulse=-24; wowUntil=performance.now()+800;
+  sfxClap(); setTimeout(sfxSparkle,90);
+});
+const btnMusic=$('btnMusic');
+btnMusic.addEventListener('click',e=>{
+  e.stopPropagation();
+  musicOn=!musicOn;
+  btnMusic.classList.toggle('off',!musicOn);
+  if(musicOn){ initAudio(); if(AC){ AC.resume(); startMusic(); } }
+  else { stopMusic(); if(AC) AC.suspend(); }
+});
+
+/* ================= test hooks ================= */
+window.__bonnie={
+  get dance(){return dance;},
+  get ctxState(){return AC?AC.state:'none';},
+  setDance, celebrate, spawnHearts
+};
+const Q=new URLSearchParams(location.search);
+
+if(Q.get('debug')==='1'){
+  document.querySelector('#armL path').setAttribute('stroke','#ff2222');
+  document.querySelector('#foreL path').setAttribute('stroke','#ff8800');
+  document.querySelector('#foreL circle').setAttribute('fill','#ff8800');
+  document.querySelector('#armR path').setAttribute('stroke','#2255ff');
+  document.querySelector('#foreR path').setAttribute('stroke','#00ccff');
+  document.querySelector('#foreR circle').setAttribute('fill','#00ccff');
+  document.querySelector('#braidL path').setAttribute('stroke','#22cc66');
+  document.querySelector('#braidR path').setAttribute('stroke','#ff44aa');
+  dance='wave';
+  const fb=parseFloat(Q.get('beat')||'1.0');
+  perfAnchor={beat:fb,t:performance.now()+1e9};
+  lastCelebBeat=1e9;
+  $('hint').style.display='none';
+}
+if(Q.get('shot')==='dance'){ $('hint').style.display='none'; dance='wave'; lastCelebBeat=1e9; }
+if(Q.get('shot')==='spin'){ $('hint').style.display='none'; dance='spin'; lastCelebBeat=1e9; }
+if(Q.get('shot')==='confetti'){ $('hint').style.display='none'; dance='wave'; lastCelebBeat=1e9;
+  setTimeout(()=>{ celebrate(true); },650); }
+if(Q.get('selftest')==='1'){
+  const out={};
+  const run=async()=>{
+    const wait=ms=>new Promise(r=>setTimeout(r,ms));
+    document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+    await wait(450);
+    out.ctxState=window.__bonnie.ctxState;
+    out.danceBefore=window.__bonnie.dance;
+    const r1=$('bonnieWrap').getBoundingClientRect();
+    out.charVisible=(r1.width>50&&r1.height>50);
+    $('btnDance').click(); await wait(500);
+    out.danceAfterBtn=window.__bonnie.dance;
+    out.danceChanged=out.danceAfterBtn!==out.danceBefore;
+    const armT=J.armL.getAttribute('transform');
+    out.armTransform=armT;
+    $('btnHearts').click(); await wait(250);
+    out.heartsInDom=document.querySelectorAll('.heartFly').length;
+    out.scrollW=document.scrollingElement.scrollWidth; out.innerW=innerWidth;
+    out.noOverflow=out.scrollW<=innerWidth;
+    out.musicBtnSize=$('btnDance').getBoundingClientRect().width;
+    const div=document.createElement('div'); div.id='selftest';
+    div.textContent='SELFTEST:'+JSON.stringify(out);
+    document.body.appendChild(div);
+    document.title='SELFTEST-DONE';
+  };
+  addEventListener('load',()=>setTimeout(run,150));
+}
+})();
+</script>
+</body>
+</html>
