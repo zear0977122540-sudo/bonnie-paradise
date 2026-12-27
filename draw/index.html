@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bonnie Paradise 畫畫著色屋</title>
+<style>
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%; margin:0; overflow:hidden;}
+  body{
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+    background:url('room-bg.jpg') center/cover no-repeat #f7e3c3;
+    display:flex; align-items:center; justify-content:center;
+    user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  }
+  #panel{
+    position:relative; width:100vw; height:100vh; height:100dvh;
+    display:flex; flex-direction:column;
+    padding:10px 12px 8px;
+    background:rgba(255,252,244,.90);
+    box-shadow:inset 0 0 0 4px rgba(255,255,255,.65), inset 0 0 60px rgba(255,183,120,.25);
+  }
+  /* ---------- header ---------- */
+  header{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .tab{
+    height:64px; padding:0 24px; border-radius:999px; border:3px solid #ffd9e8;
+    background:#fff; color:#a24a7d; font-size:25px; font-weight:800; cursor:pointer;
+    display:flex; align-items:center; gap:9px;
+    box-shadow:0 4px 0 rgba(214,120,160,.35);
+  }
+  .tab svg{width:32px; height:32px;}
+  .tab.on{background:linear-gradient(135deg,#ff8fab,#c77dff); color:#fff; border-color:#fff;
+    box-shadow:0 4px 0 rgba(140,60,160,.4);}
+  .spacer{flex:1;}
+  .hbtn{
+    width:64px; height:64px; border-radius:20px; border:3px solid #ffe3a3; background:#fff;
+    cursor:pointer; display:flex; align-items:center; justify-content:center; position:relative;
+    overflow:hidden; box-shadow:0 4px 0 rgba(210,150,60,.35); padding:0;
+  }
+  .hbtn svg{width:34px; height:34px; position:relative; z-index:2;}
+  .hbtn .pressfill{position:absolute; left:0; bottom:0; height:100%; width:0%;
+    background:rgba(255,107,129,.45); z-index:1;}
+  .hbtn.pressing .pressfill{width:100%; transition:width .68s linear;}
+  #doneBtn{
+    height:64px; padding:0 26px; border-radius:999px; border:3px solid #fff; cursor:pointer;
+    background:linear-gradient(135deg,#ffd93d,#ff9f43); color:#7a3b00;
+    font-size:26px; font-weight:900; display:flex; align-items:center; gap:8px;
+    box-shadow:0 5px 0 rgba(200,120,20,.45);
+  }
+  #doneBtn svg{width:32px; height:32px;}
+  #doneBtn:active{transform:translateY(3px); box-shadow:0 2px 0 rgba(200,120,20,.45);}
+  /* ---------- stage ---------- */
+  #stage{
+    flex:1; position:relative; margin-top:10px; min-height:0;
+    background:#fffef9; border-radius:20px; overflow:hidden;
+    box-shadow:inset 0 0 0 3px #ffe9f2, inset 0 0 34px rgba(255,190,210,.25);
+  }
+  #colorSvg{position:absolute; inset:0; width:100%; height:100%; display:block;}
+  #magicCanvas{position:absolute; inset:0; width:100%; height:100%; display:none; touch-action:none;}
+  body[data-mode="magic"] #magicCanvas{display:block;}
+  body[data-mode="magic"] #colorSvg{display:none;}
+  .fill{stroke:#3c3c4c; stroke-width:5; stroke-linejoin:round; stroke-linecap:round;
+    cursor:pointer; transform-box:fill-box; transform-origin:center;}
+  .fill.pop{animation:fpop .28s ease;}
+  @keyframes fpop{40%{transform:scale(1.07);}}
+  .detail{pointer-events:none;}
+  .spark{position:absolute; width:26px; height:26px; margin:-13px 0 0 -13px; pointer-events:none; z-index:6;
+    animation:sparkFly .62s ease-out forwards;}
+  @keyframes sparkFly{to{transform:translate(var(--dx),var(--dy)) scale(.35) rotate(120deg); opacity:0;}}
+  #hintHand{position:absolute; width:64px; height:64px; z-index:7; pointer-events:none;
+    left:56%; top:44%; filter:drop-shadow(0 0 10px rgba(255,120,190,.95));
+    animation:handBob 1s ease-in-out infinite;}
+  @keyframes handBob{0%,100%{transform:translateY(0) rotate(-6deg);}50%{transform:translateY(-16px) rotate(4deg);}}
+  /* ---------- palette ---------- */
+  #paletteBar{display:flex; flex-wrap:wrap; gap:9px; justify-content:center; align-items:center;
+    padding:10px 2px 2px;}
+  .swatch{width:60px; height:60px; border-radius:50%; border:4px solid #fff; cursor:pointer; padding:0;
+    box-shadow:0 3px 8px rgba(90,40,80,.30);}
+  .swatch.on{box-shadow:0 0 0 5px #ff5d8f, 0 3px 8px rgba(90,40,80,.3); transform:scale(1.1);}
+  .swatch.rainbow{background:conic-gradient(#ef4444,#f97316,#fde047,#22c55e,#38bdf8,#a78bfa,#f472b6,#ef4444);}
+  .tool{width:60px; height:60px; border-radius:18px; border:4px solid #fff; background:#fdfdfd; cursor:pointer;
+    box-shadow:0 3px 8px rgba(90,40,80,.28); display:flex; align-items:center; justify-content:center; padding:0;}
+  .tool svg{width:34px; height:34px;}
+  .tool.on{box-shadow:0 0 0 5px #ff5d8f, 0 3px 8px rgba(90,40,80,.28);}
+  .brushTgl{display:none; gap:9px; order:2;}
+  #eraserBtn{order:3;}
+  body[data-mode="magic"] .brushTgl{display:flex;}
+  .brushBtn{width:60px; height:60px; border-radius:18px; border:4px solid #fff; cursor:pointer; padding:0;
+    background:#fff; box-shadow:0 3px 8px rgba(90,40,80,.28); display:flex; align-items:center; justify-content:center;}
+  .brushBtn svg{width:34px; height:34px;}
+  .brushBtn.on{box-shadow:0 0 0 5px #c77dff, 0 3px 8px rgba(90,40,80,.28);}
+  /* ---------- Bonnie corner ---------- */
+  #bonnieCorner{position:absolute; left:12px; bottom:96px; width:148px; z-index:8; pointer-events:none;
+    filter:drop-shadow(0 6px 10px rgba(120,40,110,.35));}
+  #bonnieCorner .bob{animation:bob 2.6s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-7px);}}
+  #bonnieCorner.cheer .bob{animation:cheerJump .5s ease-in-out 3;}
+  @keyframes cheerJump{0%,100%{transform:translateY(0);}45%{transform:translateY(-26px);}}
+  #bubble{position:absolute; left:118px; bottom:252px; z-index:9; pointer-events:none;
+    background:#fff; color:#d6336c; font-size:23px; font-weight:900; padding:10px 18px;
+    border-radius:999px; border:3px solid #ffb3cd; box-shadow:0 6px 16px rgba(180,60,120,.25);
+    opacity:0; transform:scale(.6); transition:all .22s ease; white-space:nowrap;}
+  #bubble.show{opacity:1; transform:scale(1);}
+  /* ---------- celebration ---------- */
+  #celebrate{position:absolute; inset:0; z-index:20; display:none; align-items:center; justify-content:center;
+    flex-direction:column; background:rgba(255,241,247,.55);}
+  #celebrate.show{display:flex;}
+  #bigStar{width:230px; height:230px; animation:starPop .55s cubic-bezier(.2,1.6,.4,1);}
+  @keyframes starPop{0%{transform:scale(0) rotate(-40deg);}100%{transform:scale(1) rotate(0);}}
+  #praiseText{font-size:52px; font-weight:900; color:#ff5d8f; margin-top:6px;
+    text-shadow:0 3px 0 #fff, 0 0 22px rgba(255,255,255,.9);}
+  .confetti{position:absolute; top:-24px; width:13px; height:19px; border-radius:3px; z-index:21;
+    animation:confFall var(--fd) linear forwards;}
+  @keyframes confFall{to{transform:translateY(108vh) rotate(var(--rot));}}
+  @media (orientation:portrait){
+    #bonnieCorner{width:108px; bottom:158px;}
+    #bubble{left:86px; bottom:308px; font-size:20px;}
+    #bigStar{width:180px; height:180px;}
+    #praiseText{font-size:42px;}
+    .tab{font-size:22px; padding:0 18px;}
+  }
+</style>
+</head>
+<body data-mode="color">
+<div id="panel">
+  <header>
+    <button class="tab on" id="tabColor" aria-label="著色">
+      <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-.6-.3-1-.7-1.4-.4-.4-.6-.8-.6-1.3 0-1 .8-1.8 2-1.8H17a4.5 4.5 0 0 0 4.5-4.5C21.4 6.6 17.1 3 12 3z" fill="#ff8fab"/><circle cx="7.2" cy="10.2" r="1.6" fill="#fde047"/><circle cx="10.4" cy="6.8" r="1.6" fill="#38bdf8"/><circle cx="15.6" cy="7.4" r="1.6" fill="#22c55e"/><circle cx="7.6" cy="14.8" r="1.6" fill="#a78bfa"/></svg>
+      著色
+    </button>
+    <button class="tab" id="tabMagic" aria-label="魔法畫布">
+      <svg viewBox="0 0 24 24"><path d="M6.2 15.6 15.9 5.9l2.2 2.2-9.7 9.7H6.2v-2.2z" fill="#c77dff"/><path d="M19.5 2.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8zM21.5 12.5l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6zM4 3.5l.6 1.5L6.1 5.6 4.6 6.2 4 7.7 3.4 6.2 1.9 5.6 3.4 5z" fill="#ffd93d"/></svg>
+      魔法畫布
+    </button>
+    <div class="spacer"></div>
+    <button class="hbtn" id="undoBtn" aria-label="復原">
+      <svg viewBox="0 0 24 24"><path d="M8.5 5.5 4 10l4.5 4.5V11c5 0 8 1.6 9.8 5.2.3.6 1.2.4 1.2-.3C19 9.9 15 6.6 8.5 6.6V5.5z" fill="#f59e0b"/></svg>
+    </button>
+    <button class="hbtn" id="clearBtn" aria-label="清除（長按）">
+      <span class="pressfill"></span>
+      <svg viewBox="0 0 24 24"><path d="M9 3.5h6l.8 2h4v2.6H4.2V5.5h4L9 3.5zM6 9.5h12l-.9 10.2a2 2 0 0 1-2 1.8H8.9a2 2 0 0 1-2-1.8L6 9.5z" fill="#fb7185"/><path d="M10 12v6M14 12v6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <button id="doneBtn" aria-label="完成">
+      <svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 7.9 8.4.7-6.3 5.6 1.9 8.2L12 19.7l-7.1 4.5 1.9-8.2L.5 10.4l8.4-.7z" fill="#fff" stroke="#e8930c" stroke-width="1.2"/></svg>
+      完成
+    </button>
+  </header>
+
+  <div id="stage">
+    <svg id="colorSvg" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="rainbowGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ef4444"/><stop offset=".2" stop-color="#f97316"/>
+          <stop offset=".4" stop-color="#fde047"/><stop offset=".6" stop-color="#22c55e"/>
+          <stop offset=".8" stop-color="#38bdf8"/><stop offset="1" stop-color="#a78bfa"/>
+        </linearGradient>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#cdefff"/><stop offset="1" stop-color="#fef9ec"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="1200" height="760" fill="url(#skyGrad)"/>
+
+      <!-- rainbow (right) -->
+      <path class="fill" d="M862 438 A148 148 0 0 1 1158 438 L1118 438 A108 108 0 0 0 902 438 Z"/>
+      <path class="fill" d="M902 438 A108 108 0 0 1 1118 438 L1086 438 A76 76 0 0 0 934 438 Z"/>
+      <path class="fill" d="M934 438 A76 76 0 0 1 1086 438 L1058 438 A48 48 0 0 0 962 438 Z"/>
+
+      <!-- sun -->
+      <path class="fill" id="sunRays" d=""/>
+      <circle class="fill" cx="140" cy="118" r="58"/>
+      <!-- clouds -->
+      <path class="fill" d="M330 128 Q318 84 366 78 Q378 44 424 50 Q446 22 484 40 Q522 26 538 58 Q574 66 566 104 Q578 134 540 140 L368 140 Q326 140 330 128 Z"/>
+      <path class="fill" d="M918 118 Q908 84 946 78 Q956 50 994 56 Q1012 34 1042 48 Q1072 38 1084 64 Q1112 72 1104 100 Q1114 124 1082 128 L950 128 Q916 128 918 118 Z"/>
+
+      <!-- tree -->
+      <path class="fill" d="M96 648 L104 430 Q106 402 120 402 Q134 402 136 430 L144 648 Q120 658 96 648 Z"/>
+      <path class="fill" d="M120 178 Q168 150 200 190 Q246 178 252 226 Q292 244 272 288 Q298 330 258 352 Q262 402 214 402 Q196 438 156 420 Q118 438 96 406 Q48 410 44 362 Q8 338 30 296 Q2 254 40 228 Q38 182 82 186 Q92 156 120 178 Z"/>
+      <circle class="fill" cx="76" cy="252" r="17"/>
+      <circle class="fill" cx="168" cy="300" r="17"/>
+      <circle class="fill" cx="106" cy="348" r="17"/>
+      <path class="fill" d="M212 388 l5.5 11.5 12.6 1.6 -9.2 8.7 2.4 12.4 -11.3 -6.2 -11.3 6.2 2.4 -12.4 -9.2 -8.7 12.6 -1.6 Z"/>
+
+      <!-- bird -->
+      <path class="fill" d="M850 140 Q814 96 762 108 Q806 128 832 158 Z"/>
+      <path class="fill" d="M838 150 Q840 116 890 110 Q938 106 944 138 Q948 168 902 176 Q850 182 838 150 Z"/>
+      <path class="fill" d="M884 118 Q898 68 954 60 Q948 112 904 136 Z"/>
+
+      <!-- butterfly -->
+      <path class="fill" d="M318 260 Q278 226 260 254 Q246 278 280 296 Q304 306 322 286 Z"/>
+      <path class="fill" d="M342 260 Q382 226 400 254 Q414 278 380 296 Q356 306 338 286 Z"/>
+      <ellipse cx="330" cy="280" rx="8" ry="24" fill="#5b4a68" class="detail"/>
+
+      <!-- grass hills -->
+      <path class="fill" d="M0 602 Q300 556 620 596 Q950 638 1200 590 L1200 760 L0 760 Z"/>
+      <path class="fill" d="M0 678 Q260 640 560 672 Q900 708 1200 668 L1200 760 L0 760 Z"/>
+
+      <!-- balloons -->
+      <ellipse class="fill" cx="700" cy="138" rx="41" ry="51"/>
+      <ellipse class="fill" cx="770" cy="182" rx="36" ry="46"/>
+      <ellipse class="fill" cx="646" cy="206" rx="34" ry="44"/>
+
+      <!-- Bonnie (line art, centre) -->
+      <path class="fill" d="M388 302 Q378 202 470 198 Q562 202 552 302 Q560 384 546 434 L394 434 Q380 384 388 302 Z M416 324 Q420 262 470 260 Q520 262 524 324 Q504 292 487 308 Q477 282 461 306 Q439 290 416 324 Z"/>
+      <path class="fill" d="M390 286 Q360 362 372 456 Q375 482 393 480 Q406 478 402 450 Q396 368 404 300 Z"/>
+      <path class="fill" d="M550 286 Q580 362 568 456 Q565 482 547 480 Q534 478 538 450 Q544 368 536 300 Z"/>
+      <path class="fill" d="M470 200 L424 172 Q408 200 424 228 Z M470 200 L516 172 Q532 200 516 228 Z"/>
+      <circle class="fill" cx="470" cy="200" r="14"/>
+      <circle class="fill" cx="470" cy="330" r="56"/>
+      <path class="fill" d="M404 446 Q362 468 352 518 Q349 538 366 541 Q381 543 387 522 L406 476 Z"/>
+      <path class="fill" d="M536 446 Q584 428 605 395 Q613 380 599 372 Q586 365 574 387 L530 424 Z"/>
+      <path class="fill" d="M428 418 L512 418 L524 518 Q470 532 416 518 Z"/>
+      <path class="fill" d="M416 510 Q470 526 524 510 L552 594 Q470 616 388 594 Z"/>
+      <path class="fill" d="M436 606 L464 606 L464 664 L436 664 Z"/>
+      <path class="fill" d="M476 606 L504 606 L504 664 L476 664 Z"/>
+      <path class="fill" d="M418 680 Q420 660 450 660 Q480 660 482 680 Q450 692 418 680 Z"/>
+      <path class="fill" d="M458 680 Q460 660 490 660 Q520 660 522 680 Q490 692 458 680 Z"/>
+
+      <!-- cat -->
+      <path class="fill" d="M298 672 Q362 672 370 638 Q374 618 357 615 Q342 613 340 633 Q337 652 315 652 L296 652 Z"/>
+      <ellipse class="fill" cx="248" cy="642" rx="66" ry="52"/>
+      <path class="fill" d="M213 526 L205 472 L249 501 Q250 495 251 501 L295 472 L287 526 Q269 509 250 509 Q231 509 213 526 Z"/>
+      <circle class="fill" cx="250" cy="550" r="44"/>
+
+      <!-- rabbit -->
+      <path class="fill" d="M920 502 Q904 416 926 402 Q950 416 944 502 Z M954 502 Q950 416 974 402 Q998 416 978 502 Z"/>
+      <circle class="fill" cx="950" cy="546" r="41"/>
+      <ellipse class="fill" cx="950" cy="650" rx="61" ry="47"/>
+      <circle class="fill" cx="1008" cy="632" r="17"/>
+
+      <!-- cake -->
+      <ellipse class="fill" cx="762" cy="682" rx="98" ry="15"/>
+      <path class="fill" d="M688 612 L836 612 L836 668 Q762 680 688 668 Z"/>
+      <path class="fill" d="M688 612 L836 612 L836 630 Q818 648 800 628 Q786 612 768 632 Q750 650 734 628 Q718 612 700 630 Q692 622 688 630 Z"/>
+      <path class="fill" d="M716 560 L808 560 L808 614 L716 614 Z"/>
+      <path class="fill" d="M716 560 L808 560 L808 576 Q794 592 782 574 Q768 558 754 576 Q740 592 728 574 Q720 566 716 574 Z"/>
+      <path class="fill" d="M734 516 L742 516 L742 560 L734 560 Z M758 512 L766 512 L766 560 L758 560 Z M782 516 L790 516 L790 560 L782 560 Z"/>
+      <path class="fill" d="M738 488 Q748 502 738 514 Q728 502 738 488 Z M762 484 Q772 498 762 510 Q752 498 762 484 Z M786 488 Q796 502 786 514 Q776 502 786 488 Z"/>
+
+      <!-- flowers (petals + centres generated by JS) -->
+      <g id="flowers"></g>
+
+      <!-- details overlay (not fillable) -->
+      <g class="detail" stroke="#3c3c4c" fill="none" stroke-width="4" stroke-linecap="round">
+        <path d="M700 189 Q694 260 640 330 Q616 362 602 388"/>
+        <path d="M770 228 Q756 300 680 356 Q636 380 604 390"/>
+        <path d="M646 250 Q650 320 620 366 Q608 382 602 390"/>
+        <path d="M368 712 L368 746 M606 718 L606 750 M1090 710 L1090 742" stroke="#3e9e4f" stroke-width="6"/>
+        <path d="M368 730 q-20 -13 -28 -2 q11 13 28 2 M368 730 q20 -13 28 -2 q-11 13 -28 2 M606 734 q-20 -13 -28 -2 q11 13 28 2 M606 734 q20 -13 28 -2 q-11 13 -28 2 M1090 726 q-20 -13 -28 -2 q11 13 28 2 M1090 726 q20 -13 28 -2 q-11 13 -28 2" stroke="#3e9e4f" fill="#8be09a" stroke-width="3.5"/>
+      </g>
+      <g class="detail" fill="#3c3c4c">
+        <circle cx="450" cy="326" r="5.5"/><circle cx="490" cy="326" r="5.5"/>
+        <circle cx="232" cy="546" r="5"/><circle cx="268" cy="546" r="5"/>
+        <circle cx="934" cy="542" r="5"/><circle cx="966" cy="542" r="5"/>
+        <circle cx="898" cy="138" r="5"/>
+      </g>
+      <g class="detail" stroke="#3c3c4c" fill="none" stroke-width="4" stroke-linecap="round">
+        <path d="M458 348 Q470 358 482 348"/>
+        <path d="M242 562 Q250 568 258 562"/>
+        <path d="M214 556 L188 550 M214 568 L190 570 M286 556 L312 550 M286 568 L310 570" stroke-width="3"/>
+        <path d="M942 560 Q950 566 958 560"/>
+        <path d="M946 128 L920 140 L946 152" fill="#ffb020"/>
+        <ellipse cx="124" cy="112" rx="10" ry="6" fill="#ffb3c8" opacity=".8" stroke="none"/>
+        <ellipse cx="434" cy="112" rx="10" ry="6" fill="#ffb3c8" opacity=".8" stroke="none"/>
+      </g>
+      <g class="detail" fill="#ff8fab">
+        <path d="M244 556 q6 -5 12 0 q-6 6 -12 0" />
+        <path d="M944 554 q6 -5 12 0 q-6 6 -12 0"/>
+      </g>
+    </svg>
+    <canvas id="magicCanvas"></canvas>
+    <svg id="hintHand" viewBox="0 0 24 24"><path d="M9 11.2V5.6a1.6 1.6 0 0 1 3.2 0v-1a1.6 1.6 0 0 1 3.2.4v1.2a1.6 1.6 0 0 1 3 1v5.4c0 4.3-3 7.4-6.9 7.4-3 0-4.9-1.2-6.6-3.9L3 13.4c-.6-1-.4-2 .4-2.5.7-.4 1.6-.2 2.1.5L6.8 13V7.4a1.6 1.6 0 0 1 3.2 0z" fill="#fff" stroke="#e7549a" stroke-width="1.1"/></svg>
+  </div>
+
+  <div id="paletteBar">
+    <div class="brushTgl">
+      <button class="brushBtn on" id="brushMagic" aria-label="魔法筆">
+        <svg viewBox="0 0 24 24"><path d="M6.2 15.6 15.9 5.9l2.2 2.2-9.7 9.7H6.2v-2.2z" fill="#c77dff"/><path d="M19.5 2.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8zM21.5 12.5l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z" fill="#ffd93d"/></svg>
+      </button>
+      <button class="brushBtn" id="brushPen" aria-label="彩色筆">
+        <svg viewBox="0 0 24 24"><path d="M3.5 20.5l1.2-4.3L16.6 4.3a2.1 2.1 0 0 1 3 0l.1.1a2.1 2.1 0 0 1 0 3L7.8 19.3l-4.3 1.2z" fill="#38bdf8"/><path d="M14.5 6.4l3 3" stroke="#fff" stroke-width="1.8"/></svg>
+      </button>
+    </div>
+    <div id="swatches" style="display:contents"></div>
+    <button class="tool" id="eraserBtn" aria-label="橡皮擦">
+      <svg viewBox="0 0 24 24"><path d="M15.5 3.8l4.7 4.7a2 2 0 0 1 0 2.8l-7.3 7.3H6.2a2 2 0 0 1-1.5-.7L3.4 16.6a2 2 0 0 1 .1-2.7l9.2-9.9a2 2 0 0 1 2.8-.2z" fill="#f9a8d4"/><path d="M8 21h13" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round"/><path d="M7.5 14.5l4.5 4.5" stroke="#fff" stroke-width="1.8"/></svg>
+    </button>
+  </div>
+
+  <div id="bonnieCorner" aria-hidden="true">
+    <svg viewBox="0 0 320 440" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="cHairG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9b5de5"/><stop offset="1" stop-color="#6a2fb8"/></linearGradient>
+        <linearGradient id="cDressG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b388ff"/><stop offset="1" stop-color="#7b1fa2"/></linearGradient>
+        <linearGradient id="cSkirtG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ce93d8"/><stop offset=".55" stop-color="#9c4dcc"/><stop offset="1" stop-color="#7b1fa2"/></linearGradient>
+      </defs>
+      <g class="bob">
+        <path d="M147 250 L146 356" stroke="#ffd9bd" stroke-width="17" stroke-linecap="round" fill="none"/>
+        <path d="M173 250 L174 356" stroke="#ffd9bd" stroke-width="17" stroke-linecap="round" fill="none"/>
+        <path d="M146 326 L145 354" stroke="#fff" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <path d="M174 326 L175 354" stroke="#fff" stroke-width="18" stroke-linecap="round" fill="none"/>
+        <ellipse cx="143" cy="388" rx="19" ry="14" fill="#7b1fa2"/><ellipse cx="177" cy="388" rx="19" ry="14" fill="#7b1fa2"/>
+        <path d="M126 232 Q160 220 194 232 L216 296 Q160 314 104 296 Z" fill="url(#cSkirtG)"/>
+        <path d="M112 282 Q160 298 208 282 L216 296 Q160 314 104 296 Z" fill="#f8bbd0" opacity=".85"/>
+        <path d="M135 148 Q160 138 185 148 L192 236 Q160 248 128 236 Z" fill="url(#cDressG)"/>
+        <path d="M146 146 L160 196 L174 146 L166 142 L160 156 L154 142 Z" fill="#fff"/>
+        <path d="M160 158 q-13 -11 -19 -2 q3 11 19 8 q16 3 19 -8 q-6 -9 -19 2" fill="#ff4d8d"/>
+        <path d="M111 94 Q103 30 160 28 Q217 30 209 94 Q215 126 207 150 L113 150 Q105 126 111 94Z" fill="url(#cHairG)"/>
+        <path d="M110 72 Q90 126 98 180 Q103 220 114 248" stroke="#7433c2" stroke-width="23" stroke-linecap="round" fill="none"/>
+        <path d="M210 72 Q230 126 222 180 Q217 220 206 248" stroke="#7433c2" stroke-width="23" stroke-linecap="round" fill="none"/>
+        <path d="M104 82 Q92 126 96 172" stroke="#c39bff" stroke-width="6.5" stroke-linecap="round" fill="none" opacity=".85"/>
+        <path d="M216 82 Q228 126 224 172" stroke="#c39bff" stroke-width="6.5" stroke-linecap="round" fill="none" opacity=".85"/>
+        <circle cx="160" cy="95" r="49" fill="#ffe3d0"/>
+        <path d="M111 92 Q106 38 160 36 Q214 38 209 92 Q202 60 185 66 Q191 52 160 50 Q129 52 135 66 Q118 60 111 92Z" fill="url(#cHairG)"/>
+        <path d="M125 56 l2.4 5 5.5.7 -4 3.8 1 5.4 -4.9 -2.7 -4.9 2.7 1 -5.4 -4 -3.8 5.5-.7Z" fill="#ffd93d" stroke="#f0a500"/>
+        <g id="cEyeL"><ellipse cx="140" cy="99" rx="9.2" ry="12.2" fill="#fff"/><ellipse cx="140" cy="101" rx="6.4" ry="9.2" fill="#4a235a"/><circle cx="137.4" cy="96" r="2.8" fill="#fff"/></g>
+        <g id="cEyeR"><ellipse cx="180" cy="99" rx="9.2" ry="12.2" fill="#fff"/><ellipse cx="180" cy="101" rx="6.4" ry="9.2" fill="#4a235a"/><circle cx="177.4" cy="96" r="2.8" fill="#fff"/></g>
+        <ellipse cx="124" cy="117" rx="9" ry="5.2" fill="#ffb3c8" opacity=".75"/>
+        <ellipse cx="196" cy="117" rx="9" ry="5.2" fill="#ffb3c8" opacity=".75"/>
+        <path id="cMouth" d="M148 123 Q160 135 172 123" stroke="#c2504f" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+        <ellipse id="cMouthWow" cx="160" cy="126" rx="6.2" ry="7.8" fill="#b5533c" style="display:none"/>
+        <g id="cArmsDown">
+          <path d="M133 158 L118 206" stroke="#b388ff" stroke-width="20" stroke-linecap="round" fill="none"/>
+          <path d="M187 158 L202 206" stroke="#b388ff" stroke-width="20" stroke-linecap="round" fill="none"/>
+          <path d="M118 206 L112 246" stroke="#ffd9bd" stroke-width="14" stroke-linecap="round" fill="none"/>
+          <path d="M202 206 L208 246" stroke="#ffd9bd" stroke-width="14" stroke-linecap="round" fill="none"/>
+          <circle cx="111" cy="252" r="11" fill="#ffd9bd"/><circle cx="209" cy="252" r="11" fill="#ffd9bd"/>
+        </g>
+        <g id="cArmsUp" style="display:none">
+          <path d="M133 158 L94 104" stroke="#b388ff" stroke-width="20" stroke-linecap="round" fill="none"/>
+          <path d="M187 158 L226 104" stroke="#b388ff" stroke-width="20" stroke-linecap="round" fill="none"/>
+          <circle cx="90" cy="98" r="12" fill="#ffd9bd"/><circle cx="230" cy="98" r="12" fill="#ffd9bd"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+  <div id="bubble"></div>
+
+  <div id="celebrate">
+    <svg id="bigStar" viewBox="0 0 24 24"><path d="M12 1.8l3.1 7.9 8.4.7-6.3 5.6 1.9 8.2L12 19.7l-7.1 4.5 1.9-8.2L.5 10.4l8.4-.7z" fill="#ffd93d" stroke="#f0a500" stroke-width=".8"/><circle cx="9" cy="11" r="1.3" fill="#7a3b00"/><circle cx="15" cy="11" r="1.3" fill="#7a3b00"/><path d="M8.8 14.2 Q12 16.8 15.2 14.2" stroke="#7a3b00" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
+    <div id="praiseText">你好棒！</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const stage=$('stage'), panel=$('panel');
+
+/* ================= generated scene parts: sun rays + flowers ================= */
+(function buildParts(){
+  const NS='http://www.w3.org/2000/svg';
+  // sun rays: 8 triangles as one closed zigzag ring
+  const cx=140, cy=118, r1=72, r2=106; let d='';
+  for(let i=0;i<16;i++){
+    const a=Math.PI*i/8 - Math.PI/2, r=i%2===0?r2:r1;
+    d+=(i===0?'M':'L')+(cx+r*Math.cos(a)).toFixed(1)+' '+(cy+r*Math.sin(a)).toFixed(1);
+  }
+  $('sunRays').setAttribute('d', d+' Z');
+  // flowers: 5 petal paths (rotation baked into coordinates, no transforms) + centre
+  const fg=$('flowers');
+  [[368,696],[606,702],[1090,694]].forEach(([fx,fy])=>{
+    for(let i=0;i<5;i++){
+      const a=-Math.PI/2 + i*2*Math.PI/5, ca=Math.cos(a), sa=Math.sin(a), px=-sa, py=ca;
+      const bx=fx+8*ca, by=fy+8*sa, tx=fx+54*ca, ty=fy+54*sa;
+      const mx=fx+31*ca, my=fy+31*sa, w=16;
+      const p=document.createElementNS(NS,'path');
+      p.setAttribute('d',`M ${bx.toFixed(1)} ${by.toFixed(1)} Q ${(mx+w*px).toFixed(1)} ${(my+w*py).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)} Q ${(mx-w*px).toFixed(1)} ${(my-w*py).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)} Z`);
+      p.setAttribute('class','fill'); fg.appendChild(p);
+    }
+    const c=document.createElementNS(NS,'circle');
+    c.setAttribute('cx',fx); c.setAttribute('cy',fy); c.setAttribute('r',15);
+    c.setAttribute('class','fill'); fg.appendChild(c);
+  });
+})();
+
+/* ================= audio (iOS: create/resume inside gestures) ================= */
+let AC=null, master=null, noiseBuf=null;
+function initAudio(){
+  if(AC){ if(AC.state==='suspended'||AC.state==='interrupted') AC.resume().catch(()=>{}); return; }
+  try{
+    if(navigator.audioSession) navigator.audioSession.type='playback';
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    const comp=AC.createDynamicsCompressor(); comp.threshold.value=-16; comp.ratio.value=6;
+    master=AC.createGain(); master.gain.value=.9;
+    master.connect(comp); comp.connect(AC.destination);
+    noiseBuf=AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+    const ch=noiseBuf.getChannelData(0);
+    for(let i=0;i<ch.length;i++) ch[i]=Math.random()*2-1;
+    if(AC.state==='suspended') AC.resume().catch(()=>{});
+  }catch(e){ AC=null; }
+}
+document.addEventListener('pointerdown', initAudio);
+function tone(t,f,dur,type,vol,slideTo){
+  if(!AC) return;
+  const o=AC.createOscillator(), g=AC.createGain();
+  o.type=type; o.frequency.setValueAtTime(f,t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+.012);
+  g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+.05);
+}
+function noiseHit(t,dur,vol,fType,fFreq,q){
+  if(!AC) return;
+  const src=AC.createBufferSource(); src.buffer=noiseBuf; src.loop=true;
+  const f=AC.createBiquadFilter(); f.type=fType; f.frequency.value=fFreq; f.Q.value=q||.9;
+  const g=AC.createGain();
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  src.connect(f); f.connect(g); g.connect(master);
+  src.start(t); src.stop(t+dur+.05);
+}
+function sfxPop(){ if(!AC)return; tone(AC.currentTime,480,.14,'sine',.22,920); }
+function sfxSparkle(){ if(!AC)return; const t=AC.currentTime;
+  [1567.98,2093,2637,3135.96].forEach((f,i)=>tone(t+i*.055,f,.28,'sine',.10)); }
+function sfxErase(){ if(!AC)return; noiseHit(AC.currentTime,.16,.14,'bandpass',900,1); }
+function sfxTick(){ if(!AC)return; tone(AC.currentTime,1100+Math.random()*900,.06,'sine',.035); }
+function sfxMelody(){ if(!AC)return; const t=AC.currentTime;
+  [523.25,659.25,783.99,1046.5,783.99,1046.5].forEach((f,i)=>{
+    tone(t+i*.12,f,.3,'triangle',.16); tone(t+i*.12,f*2,.2,'sine',.05);
+  });
+  const src=AC.createBufferSource(); src.buffer=noiseBuf; src.loop=true;
+  const f=AC.createBiquadFilter(); f.type='bandpass'; f.Q.value=.8;
+  f.frequency.setValueAtTime(520,t); f.frequency.linearRampToValueAtTime(1250,t+.4);
+  f.frequency.linearRampToValueAtTime(760,t+1.1);
+  const g=AC.createGain(); g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(.16,t+.3); g.gain.linearRampToValueAtTime(0,t+1.15);
+  src.connect(f); f.connect(g); g.connect(master); src.start(t); src.stop(t+1.25);
+}
+
+/* ================= speech (cancel-first rule) ================= */
+const PRAISES=['你好棒！','畫得好漂亮！','哇！太厲害了！','Bonnie 最棒！'];
+let praiseIdx=0;
+function stopSpeak(){ try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} }
+function speak(text){
+  try{
+    const ss=window.speechSynthesis; if(!ss) return;
+    ss.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='zh-TW'; u.rate=1.02; u.pitch=1.25;
+    ss.speak(u);
+  }catch(e){}
+}
+
+/* ================= palette ================= */
+const COLORS=['#ef4444','#f97316','#fde047','#a3e635','#22c55e','#2dd4bf','#38bdf8','#3b82f6','#a78bfa','#f472b6','#fb7185','#ffdfc4','#b45309','#374151'];
+let curColor=COLORS[9], curFill=curColor, erasing=false;
+const swWrap=$('swatches');
+COLORS.forEach(c=>{
+  const b=document.createElement('button');
+  b.className='swatch'+(c===curColor?' on':''); b.style.background=c;
+  b.setAttribute('aria-label','顏色 '+c); b.dataset.color=c;
+  b.addEventListener('pointerdown',e=>{ e.preventDefault(); selectColor(c,b); });
+  swWrap.appendChild(b);
+});
+const rb=document.createElement('button');
+rb.className='swatch rainbow'; rb.setAttribute('aria-label','彩虹色'); rb.dataset.color='rainbow';
+rb.addEventListener('pointerdown',e=>{ e.preventDefault(); selectColor('rainbow',rb); });
+swWrap.appendChild(rb);
+function selectColor(c,btn){
+  erasing=false; $('eraserBtn').classList.remove('on');
+  curColor=c; curFill=(c==='rainbow')?'url(#rainbowGrad)':c;
+  document.querySelectorAll('.swatch').forEach(s=>s.classList.toggle('on',s===btn));
+}
+$('eraserBtn').addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  erasing=!erasing;
+  $('eraserBtn').classList.toggle('on',erasing);
+  if(erasing) document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('on'));
+});
+
+/* ================= mode switching ================= */
+let mode='color';
+function setMode(m){
+  if(m===mode) return;
+  mode=m; document.body.dataset.mode=m;
+  $('tabColor').classList.toggle('on',m==='color');
+  $('tabMagic').classList.toggle('on',m==='magic');
+  stopSpeak();
+  if(m==='magic') requestAnimationFrame(sizeCanvas);
+}
+$('tabColor').addEventListener('click',()=>setMode('color'));
+$('tabMagic').addEventListener('click',()=>setMode('magic'));
+
+/* ================= colouring ================= */
+const fills=[...document.querySelectorAll('.fill')];
+fills.forEach(el=>{ if(!el.getAttribute('fill')) el.setAttribute('fill','#ffffff'); });
+let fillCount=0, undoStack=[];
+const STAR='<svg width="100%" height="100%" viewBox="0 0 24 24"><path d="M12 1.8l3.1 7.9 8.4.7-6.3 5.6 1.9 8.2L12 19.7l-7.1 4.5 1.9-8.2L.5 10.4l8.4-.7z" fill="COLOR"/></svg>';
+function sparkleBurst(x,y,n){
+  const cols=['#ffd93d','#ff8fab','#7ee8fa','#c39bff','#95e06c'];
+  for(let i=0;i<(n||6);i++){
+    const s=document.createElement('div'); s.className='spark';
+    const a=Math.random()*Math.PI*2, d=34+Math.random()*46;
+    s.style.left=x+'px'; s.style.top=y+'px';
+    s.style.setProperty('--dx',Math.cos(a)*d+'px');
+    s.style.setProperty('--dy',Math.sin(a)*d+'px');
+    s.innerHTML=STAR.replace('COLOR',cols[i%cols.length]);
+    stage.appendChild(s); setTimeout(()=>s.remove(),680);
+  }
+}
+function isFilled(el){ const f=el.getAttribute('fill'); return f && f!=='#ffffff'; }
+function filledCount(){ return fills.filter(isFilled).length; }
+let praiseBubbleTimer=null;
+function showBubble(txt,ms){
+  const b=$('bubble'); b.textContent=txt; b.classList.add('show');
+  clearTimeout(praiseBubbleTimer);
+  praiseBubbleTimer=setTimeout(()=>b.classList.remove('show'),ms||1700);
+}
+function bonnieCheer(ms){
+  const c=$('bonnieCorner');
+  $('cArmsDown').style.display='none'; $('cArmsUp').style.display='';
+  $('cMouth').style.display='none'; $('cMouthWow').style.display='';
+  c.classList.remove('cheer'); void c.offsetWidth; c.classList.add('cheer');
+  setTimeout(()=>{
+    $('cArmsDown').style.display=''; $('cArmsUp').style.display='none';
+    $('cMouth').style.display=''; $('cMouthWow').style.display='none';
+    c.classList.remove('cheer');
+  }, ms||1500);
+}
+function applyFill(el){
+  const prev=el.getAttribute('fill')||'#ffffff';
+  const next=erasing?'#ffffff':curFill;
+  if(prev===next && !erasing) { el.classList.remove('pop'); void el.getBBox; el.classList.add('pop'); }
+  undoStack.push({type:'fill',el,prev});
+  el.setAttribute('fill',next);
+  el.classList.remove('pop'); void el.getBBox; el.classList.add('pop');
+}
+fills.forEach(el=>{
+  el.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    initAudio();
+    $('hintHand').style.display='none';
+    applyFill(el);
+    const r=stage.getBoundingClientRect();
+    sparkleBurst(e.clientX-r.left, e.clientY-r.top, erasing?3:6);
+    if(erasing){ sfxErase(); return; }
+    sfxPop();
+    fillCount++;
+    if(fillCount%5===0){ sfxSparkle(); bonnieCheer(1200); showBubble(PRAISES[fillCount/5 % PRAISES.length]); }
+    if(filledCount()===fills.length){ setTimeout(()=>celebrate(),350); }
+  });
+});
+
+/* ================= magic canvas ================= */
+const cv=$('magicCanvas'), ctx=cv.getContext('2d');
+let brush='magic', drawing=false, lastPt=null, hue=0, lastTick=0, magicUndo=[];
+function sizeCanvas(){
+  const r=stage.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  const w=Math.round(r.width), h=Math.round(r.height);
+  if(cv.width===w*dpr && cv.height===h*dpr) return;
+  let snap=null;
+  if(cv.width>0 && cv.height>0){ snap=document.createElement('canvas'); snap.width=cv.width; snap.height=cv.height; snap.getContext('2d').drawImage(cv,0,0); }
+  cv.width=w*dpr; cv.height=h*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#fffef9'; ctx.fillRect(0,0,w,h);
+  if(snap) ctx.drawImage(snap,0,0,snap.width,snap.height,0,0,w,h);
+}
+function pushMagicUndo(){
+  magicUndo.push(cv.toDataURL());
+  if(magicUndo.length>25) magicUndo.shift();
+}
+function restoreMagic(dataURL){
+  const img=new Image();
+  img.onload=()=>{ const r=stage.getBoundingClientRect(); ctx.save(); ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,cv.width,cv.height); ctx.drawImage(img,0,0); ctx.restore(); };
+  img.src=dataURL;
+}
+function canvasPt(e){ const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+function drawSeg(a,b){
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  if(erasing){
+    ctx.globalCompositeOperation='destination-out';
+    ctx.strokeStyle='rgba(0,0,0,1)'; ctx.lineWidth=40;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+    ctx.globalCompositeOperation='source-over';
+    return;
+  }
+  if(brush==='magic'){
+    hue=(hue+4)%360;
+    ctx.strokeStyle=`hsl(${hue},95%,62%)`; ctx.lineWidth=15;
+    ctx.shadowColor=`hsl(${hue},95%,70%)`; ctx.shadowBlur=12;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+    ctx.shadowBlur=0;
+    // glitter stars along the stroke
+    for(let i=0;i<3;i++){
+      const t=Math.random(), x=a.x+(b.x-a.x)*t+(Math.random()*22-11), y=a.y+(b.y-a.y)*t+(Math.random()*22-11);
+      const s=2.5+Math.random()*4.5;
+      ctx.fillStyle=Math.random()<.5?'#ffffff':`hsl(${(hue+60)%360},100%,78%)`;
+      ctx.beginPath();
+      ctx.moveTo(x,y-s); ctx.quadraticCurveTo(x,y,x+s,y); ctx.quadraticCurveTo(x,y,x,y+s);
+      ctx.quadraticCurveTo(x,y,x-s,y); ctx.quadraticCurveTo(x,y,x,y-s); ctx.fill();
+    }
+  }else{
+    ctx.strokeStyle=(curColor==='rainbow')?'#ff8fab':curColor; ctx.lineWidth=13;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+  }
+}
+cv.addEventListener('pointerdown',e=>{
+  e.preventDefault(); initAudio();
+  $('hintHand').style.display='none';
+  sizeCanvas(); pushMagicUndo();
+  drawing=true; cv.setPointerCapture(e.pointerId);
+  lastPt=canvasPt(e); drawSeg(lastPt,lastPt);
+});
+cv.addEventListener('pointermove',e=>{
+  if(!drawing) return;
+  const p=canvasPt(e); drawSeg(lastPt,p); lastPt=p;
+  const now=performance.now();
+  if(brush==='magic' && !erasing && now-lastTick>75){ lastTick=now; sfxTick(); }
+});
+['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,()=>{ drawing=false; }));
+$('brushMagic').addEventListener('click',()=>{ brush='magic'; erasing=false; $('eraserBtn').classList.remove('on');
+  $('brushMagic').classList.add('on'); $('brushPen').classList.remove('on'); });
+$('brushPen').addEventListener('click',()=>{ brush='pen';
+  $('brushPen').classList.add('on'); $('brushMagic').classList.remove('on'); });
+
+/* ================= undo & clear ================= */
+$('undoBtn').addEventListener('click',()=>{
+  initAudio();
+  if(mode==='color'){
+    const a=undoStack.pop(); if(!a) return;
+    if(a.type==='fill') a.el.setAttribute('fill',a.prev);
+    else if(a.type==='clearAll') a.prevMap.forEach(([el,f])=>el.setAttribute('fill',f));
+  }else{
+    const d=magicUndo.pop(); if(d) restoreMagic(d);
+  }
+});
+let pressTimer=null;
+const clearBtn=$('clearBtn');
+function clearAll(){
+  initAudio();
+  if(mode==='color'){
+    const prevMap=fills.map(el=>[el, el.getAttribute('fill')||'#ffffff']);
+    undoStack.push({type:'clearAll',prevMap});
+    fills.forEach(el=>el.setAttribute('fill','#ffffff'));
+  }else{
+    pushMagicUndo();
+    const r=stage.getBoundingClientRect();
+    ctx.fillStyle='#fffef9'; ctx.fillRect(0,0,r.width,r.height);
+  }
+  sfxErase();
+}
+clearBtn.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  clearBtn.classList.add('pressing');
+  pressTimer=setTimeout(()=>{ clearBtn.classList.remove('pressing'); clearAll(); },680);
+});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>clearBtn.addEventListener(ev,()=>{
+  clearBtn.classList.remove('pressing');
+  if(pressTimer){ clearTimeout(pressTimer); pressTimer=null; }
+}));
+
+/* ================= celebration ================= */
+let celebrating=false;
+function celebrate(){
+  if(celebrating) return; celebrating=true;
+  const allDone = mode==='color' && filledCount()===fills.length;
+  const txt = allDone ? '全部完成了！你好棒！' : PRAISES[praiseIdx++ % PRAISES.length];
+  $('praiseText').textContent=txt;
+  $('celebrate').classList.add('show');
+  bonnieCheer(1600); showBubble(txt,2200);
+  const cols=['#ef4444','#f97316','#fde047','#22c55e','#38bdf8','#a78bfa','#f472b6'];
+  for(let i=0;i<54;i++){
+    const c=document.createElement('div'); c.className='confetti';
+    c.style.left=(Math.random()*100)+'%';
+    c.style.background=cols[i%cols.length];
+    c.style.setProperty('--fd',(1.5+Math.random()*1.6)+'s');
+    c.style.setProperty('--rot',(360+Math.random()*540)+'deg');
+    c.style.animationDelay=(Math.random()*.45)+'s';
+    panel.appendChild(c); setTimeout(()=>c.remove(),3800);
+  }
+  sfxMelody(); sfxSparkle(); speak(txt);
+  setTimeout(()=>{ $('celebrate').classList.remove('show'); celebrating=false; },3000);
+}
+$('doneBtn').addEventListener('click',()=>{ initAudio(); celebrate(); });
+$('celebrate').addEventListener('pointerdown',()=>{
+  $('celebrate').classList.remove('show'); celebrating=false; stopSpeak();
+});
+
+/* ================= Bonnie corner blink ================= */
+(function blink(){
+  const blinkOnce=()=>{
+    [$('cEyeL'),$('cEyeR')].forEach(el=>{ el.style.transformBox='fill-box'; el.style.transformOrigin='center'; el.style.transform='scaleY(.12)'; });
+    setTimeout(()=>[$('cEyeL'),$('cEyeR')].forEach(el=>el.style.transform=''),130);
+    setTimeout(blinkOnce, 2300+Math.random()*1900);
+  };
+  setTimeout(blinkOnce,1600);
+})();
+
+/* ================= resize ================= */
+let rszT=null;
+window.addEventListener('resize',()=>{ clearTimeout(rszT); rszT=setTimeout(()=>{ if(mode==='magic') sizeCanvas(); },180); });
+
+/* ================= test hooks ================= */
+window.__draw={
+  mode:()=>mode, setMode,
+  regionCount:()=>fills.length, filledCount,
+  fillOf:i=>fills[i].getAttribute('fill'),
+  selectColorHex:c=>{ const b=[...document.querySelectorAll('.swatch')].find(s=>s.dataset.color===c); if(b) selectColor(c,b); },
+  paletteBox:()=>{ const r=$('paletteBar').getBoundingClientRect(); return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,iw:innerWidth,ih:innerHeight}; },
+  eraserSize:()=>{ const r=$('eraserBtn').getBoundingClientRect(); return {w:r.width,h:r.height}; },
+  magicColored:()=>{ const d=ctx.getImageData(0,0,cv.width,cv.height).data; let n=0;
+    for(let i=0;i<d.length;i+=401){ const R=d[i],G=d[i+1],B=d[i+2];
+      if(!(R>245&&G>240&&B>235)) n++; } return n; },
+  celebrate, isCelebrating:()=>celebrating,
+  ctxState:()=>AC?AC.state:'none'
+};
+</script>
+</body>
+</html>
